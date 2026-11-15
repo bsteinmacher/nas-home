@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nas_home/domain/entities/music_dl.dart';
+import 'package:nas_home/domain/music_dl_exception.dart';
 import 'package:nas_home/domain/repositories/music_dl_repository.dart';
 import 'package:nas_home/domain/usecases/music_dl_usecases.dart';
 import 'package:nas_home/presentation/blocs/music_dl_bloc.dart';
@@ -68,44 +69,48 @@ void main() {
     'carrega pastas e seleciona Som',
     build: buildBloc,
     act: (bloc) => bloc.add(const MusicDlStarted()),
-    expect: () => [
-      const MusicDlState(loading: true),
-      const MusicDlState(
-        loading: false,
-        folders: [som],
-        selectedFolder: 'Som',
-      ),
-    ],
+    expect:
+        () => [
+          const MusicDlState(loading: true),
+          const MusicDlState(
+            loading: false,
+            folders: [som],
+            selectedFolder: 'Som',
+          ),
+        ],
   );
 
   blocTest<MusicDlBloc, MusicDlState>(
     'rejeita URL vazia',
     build: buildBloc,
-    seed: () => const MusicDlState(
-      loading: false,
-      folders: [som],
-      selectedFolder: 'Som',
-    ),
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
+          selectedFolder: 'Som',
+        ),
     act: (bloc) => bloc.add(const MusicDlUrlSubmitted()),
-    expect: () => [
-      const MusicDlState(
-        loading: false,
-        folders: [som],
-        selectedFolder: 'Som',
-        error: 'Cole uma URL do YouTube',
-      ),
-    ],
-    verify: (_) => verifyNever(
-      () => repository.createJob(
-        url: any(named: 'url'),
-        folder: any(named: 'folder'),
-        setAlbum: any(named: 'setAlbum'),
-        kind: any(named: 'kind'),
-        artist: any(named: 'artist'),
-        album: any(named: 'album'),
-        title: any(named: 'title'),
-      ),
-    ),
+    expect:
+        () => [
+          const MusicDlState(
+            loading: false,
+            folders: [som],
+            selectedFolder: 'Som',
+            error: 'Cole uma URL do YouTube',
+          ),
+        ],
+    verify:
+        (_) => verifyNever(
+          () => repository.createJob(
+            url: any(named: 'url'),
+            folder: any(named: 'folder'),
+            setAlbum: any(named: 'setAlbum'),
+            kind: any(named: 'kind'),
+            artist: any(named: 'artist'),
+            album: any(named: 'album'),
+            title: any(named: 'title'),
+          ),
+        ),
   );
 
   const videoInspection = MusicDlInspection(
@@ -122,11 +127,14 @@ void main() {
       ).thenAnswer((_) async => videoInspection);
     },
     seed: () => const MusicDlState(loading: false, folders: [som]),
-    act: (bloc) =>
-        bloc.add(const MusicDlUrlChanged('https://youtu.be/dQw4w9WgXcQ')),
+    act:
+        (bloc) =>
+            bloc.add(const MusicDlUrlChanged('https://youtu.be/dQw4w9WgXcQ')),
     wait: const Duration(milliseconds: 800),
     verify: (bloc) {
-      verify(() => repository.inspect('https://youtu.be/dQw4w9WgXcQ')).called(1);
+      verify(
+        () => repository.inspect('https://youtu.be/dQw4w9WgXcQ'),
+      ).called(1);
       expect(bloc.state.inspection?.kind, 'video');
     },
   );
@@ -140,11 +148,12 @@ void main() {
       ).thenAnswer((_) async => albumInspection);
     },
     seed: () => const MusicDlState(loading: false, folders: [som]),
-    act: (bloc) => bloc.add(
-      const MusicDlUrlChanged(
-        'https://music.youtube.com/playlist?list=OLAK5uy_abc',
-      ),
-    ),
+    act:
+        (bloc) => bloc.add(
+          const MusicDlUrlChanged(
+            'https://music.youtube.com/playlist?list=OLAK5uy_abc',
+          ),
+        ),
     wait: const Duration(milliseconds: 800),
     verify: (bloc) {
       verify(
@@ -174,14 +183,16 @@ void main() {
       ).thenAnswer((_) async => queuedJob);
       when(() => repository.getJobs()).thenAnswer((_) async => [queuedJob]);
     },
-    seed: () => const MusicDlState(
-      loading: false,
-      folders: [som],
-      url: 'https://music.youtube.com/playlist?list=OLAK5uy_abc',
-      inspection: albumInspection,
-      draftArtist: 'Emicida',
-      draftAlbum: 'Pra Quem Já Mordeu um Cachorro por Comida Até Que Eu Cheguei Longe',
-    ),
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
+          url: 'https://music.youtube.com/playlist?list=OLAK5uy_abc',
+          inspection: albumInspection,
+          draftArtist: 'Emicida',
+          draftAlbum:
+              'Pra Quem Já Mordeu um Cachorro por Comida Até Que Eu Cheguei Longe',
+        ),
     act: (bloc) => bloc.add(const MusicDlUrlSubmitted()),
     verify: (_) {
       verify(
@@ -214,12 +225,13 @@ void main() {
       ).thenAnswer((_) async => queuedJob);
       when(() => repository.getJobs()).thenAnswer((_) async => [queuedJob]);
     },
-    seed: () => const MusicDlState(
-      loading: false,
-      folders: [som],
-      url: 'https://music.youtube.com/playlist?list=PLsom',
-      inspection: playlistInspection,
-    ),
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
+          url: 'https://music.youtube.com/playlist?list=PLsom',
+          inspection: playlistInspection,
+        ),
     act: (bloc) => bloc.add(const MusicDlUrlSubmitted()),
     verify: (_) {
       verify(
@@ -250,30 +262,32 @@ void main() {
       ).thenAnswer((_) async => queuedJob);
       when(() => repository.getJobs()).thenAnswer((_) async => [queuedJob]);
     },
-    seed: () => const MusicDlState(
-      loading: false,
-      folders: [som],
-      selectedFolder: 'Som',
-      url: 'https://youtu.be/dQw4w9WgXcQ',
-    ),
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
+          selectedFolder: 'Som',
+          url: 'https://youtu.be/dQw4w9WgXcQ',
+        ),
     act: (bloc) => bloc.add(const MusicDlUrlSubmitted()),
-    expect: () => [
-      const MusicDlState(
-        loading: false,
-        submitting: true,
-        folders: [som],
-        selectedFolder: 'Som',
-        url: 'https://youtu.be/dQw4w9WgXcQ',
-      ),
-      const MusicDlState(
-        loading: false,
-        folders: [som],
-        jobs: [queuedJob],
-        selectedFolder: 'Som',
-        url: 'https://youtu.be/dQw4w9WgXcQ',
-        notice: 'Download enviado para music/Artista/Álbum',
-      ),
-    ],
+    expect:
+        () => [
+          const MusicDlState(
+            loading: false,
+            submitting: true,
+            folders: [som],
+            selectedFolder: 'Som',
+            url: 'https://youtu.be/dQw4w9WgXcQ',
+          ),
+          const MusicDlState(
+            loading: false,
+            folders: [som],
+            jobs: [queuedJob],
+            selectedFolder: 'Som',
+            url: 'https://youtu.be/dQw4w9WgXcQ',
+            notice: 'Download enviado para music/Artista/Álbum',
+          ),
+        ],
   );
 
   test('job ativo é queued/downloading/processing', () {
@@ -330,43 +344,112 @@ void main() {
   blocTest<MusicDlBloc, MusicDlState>(
     'não envia de novo enquanto o mesmo álbum está baixando',
     build: buildBloc,
-    seed: () => const MusicDlState(
-      loading: false,
-      folders: [som],
-      url: 'https://music.youtube.com/playlist?list=OLAK5uy_abc',
-      inspection: albumInspection,
-      draftArtist: 'Emicida',
-      draftAlbum: 'Pra Quem',
-      jobs: [
-        MusicDlJob(
-          id: 'job-album',
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
           url: 'https://music.youtube.com/playlist?list=OLAK5uy_abc',
-          folder: 'Emicida/Pra Quem',
-          mode: 'album',
-          status: 'downloading',
-          currentItem: 2,
-          totalItems: 25,
+          inspection: albumInspection,
+          draftArtist: 'Emicida',
+          draftAlbum: 'Pra Quem',
+          jobs: [
+            MusicDlJob(
+              id: 'job-album',
+              url: 'https://music.youtube.com/playlist?list=OLAK5uy_abc',
+              folder: 'Emicida/Pra Quem',
+              mode: 'album',
+              status: 'downloading',
+              currentItem: 2,
+              totalItems: 25,
+            ),
+          ],
         ),
-      ],
-    ),
     act: (bloc) => bloc.add(const MusicDlUrlSubmitted()),
-    expect: () => [
-      isA<MusicDlState>().having(
-        (state) => state.error,
-        'error',
-        'Esse download já está em andamento',
-      ),
-    ],
-    verify: (_) => verifyNever(
-      () => repository.createJob(
-        url: any(named: 'url'),
-        folder: any(named: 'folder'),
-        setAlbum: any(named: 'setAlbum'),
-        kind: any(named: 'kind'),
-        artist: any(named: 'artist'),
-        album: any(named: 'album'),
-        title: any(named: 'title'),
-      ),
-    ),
+    expect:
+        () => [
+          isA<MusicDlState>().having(
+            (state) => state.error,
+            'error',
+            'Esse download já está em andamento',
+          ),
+        ],
+    verify:
+        (_) => verifyNever(
+          () => repository.createJob(
+            url: any(named: 'url'),
+            folder: any(named: 'folder'),
+            setAlbum: any(named: 'setAlbum'),
+            kind: any(named: 'kind'),
+            artist: any(named: 'artist'),
+            album: any(named: 'album'),
+            title: any(named: 'title'),
+          ),
+        ),
+  );
+
+  blocTest<MusicDlBloc, MusicDlState>(
+    'poll sem rede não emite erro e mantém os jobs',
+    build: buildBloc,
+    setUp: () {
+      when(
+        () => repository.getJobs(),
+      ).thenThrow(const MusicDlException.offline());
+    },
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
+          jobs: [queuedJob],
+        ),
+    act: (bloc) => bloc.add(const MusicDlPollRequested()),
+    expect: () => <MusicDlState>[],
+    verify: (bloc) {
+      expect(bloc.state.error, isNull);
+      expect(bloc.state.jobs, [queuedJob]);
+      expect(bloc.state.folders, [som]);
+    },
+  );
+
+  blocTest<MusicDlBloc, MusicDlState>(
+    'enviar com rede caída avisa com frase curta',
+    build: buildBloc,
+    setUp: () {
+      when(
+        () => repository.createJob(
+          url: any(named: 'url'),
+          folder: any(named: 'folder'),
+          setAlbum: any(named: 'setAlbum'),
+          kind: any(named: 'kind'),
+          artist: any(named: 'artist'),
+          album: any(named: 'album'),
+          title: any(named: 'title'),
+        ),
+      ).thenThrow(const MusicDlException.offline());
+    },
+    seed:
+        () => const MusicDlState(
+          loading: false,
+          folders: [som],
+          url: 'https://youtu.be/dQw4w9WgXcQ',
+          inspection: videoInspection,
+        ),
+    act: (bloc) => bloc.add(const MusicDlUrlSubmitted()),
+    expect:
+        () => [
+          const MusicDlState(
+            loading: false,
+            submitting: true,
+            folders: [som],
+            url: 'https://youtu.be/dQw4w9WgXcQ',
+            inspection: videoInspection,
+          ),
+          const MusicDlState(
+            loading: false,
+            folders: [som],
+            url: 'https://youtu.be/dQw4w9WgXcQ',
+            inspection: videoInspection,
+            error: MusicDlException.offlineMessage,
+          ),
+        ],
   );
 }

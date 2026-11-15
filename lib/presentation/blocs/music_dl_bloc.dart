@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../domain/entities/music_dl.dart';
+import '../../domain/music_dl_exception.dart';
 import '../../domain/usecases/music_dl_usecases.dart';
 
 part 'music_dl_bloc.freezed.dart';
@@ -173,12 +174,7 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
     }
     final generation = _inspectGeneration;
     emit(
-      state.copyWith(
-        url: url,
-        inspecting: true,
-        inspection: null,
-        error: null,
-      ),
+      state.copyWith(url: url, inspecting: true, inspection: null, error: null),
     );
     _inspectTimer = Timer(const Duration(milliseconds: 600), () {
       add(MusicDlInspectRequested(url, generation));
@@ -390,6 +386,9 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
         state.copyWith(jobs: jobs, folders: folders, error: null, notice: null),
       );
       _syncPolling(jobs);
+    } on MusicDlException catch (e) {
+      if (e.offline) return;
+      emit(state.copyWith(error: e.message));
     } catch (e) {
       emit(state.copyWith(error: e.toString()));
     }

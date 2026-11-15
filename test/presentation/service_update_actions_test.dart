@@ -45,19 +45,15 @@ void main() {
         hostHeader: any(named: 'hostHeader'),
       ),
     ).thenAnswer((_) async => true);
-    when(() => repository.getHardwareInfo(any())).thenAnswer(
-      (_) async => testHardwareInfo,
-    );
     when(
-      () => repository.refreshServiceUpdateInfo(
-        any(),
-        any(),
-        any(),
-      ),
+      () => repository.getHardwareInfo(any()),
+    ).thenAnswer((_) async => testHardwareInfo);
+    when(
+      () => repository.refreshServiceUpdateInfo(any(), any(), any()),
     ).thenAnswer(
-      (_) async => serviceWithUpdate(localVersion: 'v2.0.0').copyWith(
-        updateAvailable: false,
-      ),
+      (_) async => serviceWithUpdate(
+        localVersion: 'v2.0.0',
+      ).copyWith(updateAvailable: false),
     );
     when(
       () => repository.updateService(any(), any(), any()),
@@ -65,9 +61,13 @@ void main() {
   });
 
   NasStatusBloc buildBloc({bool withUpdate = true}) {
-    final services = withUpdate
-        ? [serviceWithUpdate(), testServices[1]]
-        : [serviceWithUpdate().copyWith(updateAvailable: false), testServices[1]];
+    final services =
+        withUpdate
+            ? [serviceWithUpdate(), testServices[1]]
+            : [
+              serviceWithUpdate().copyWith(updateAvailable: false),
+              testServices[1],
+            ];
     when(
       () => repository.getServicesWithUpdates(
         any(),
@@ -94,7 +94,10 @@ void main() {
         value: bloc,
         child: const MaterialApp(
           home: Scaffold(
-            body: ServiceUpdateAction(serviceName: 'Jellyfin', color: Colors.green),
+            body: ServiceUpdateAction(
+              serviceName: 'Jellyfin',
+              color: Colors.green,
+            ),
           ),
         ),
       ),
@@ -104,16 +107,18 @@ void main() {
   }
 
   group('ServiceUpdateAction (indicacoes visuais)', () {
-    testWidgets('mostra icone de update quando ha atualizacao disponivel',
-        (tester) async {
+    testWidgets('mostra icone de update quando ha atualizacao disponivel', (
+      tester,
+    ) async {
       await pumpAction(tester, withUpdate: true);
 
       expect(find.byIcon(Icons.system_update_alt), findsOneWidget);
       expect(find.byIcon(Icons.info_outline), findsNothing);
     });
 
-    testWidgets('nao mostra icone quando o servico esta em dia',
-        (tester) async {
+    testWidgets('nao mostra icone quando o servico esta em dia', (
+      tester,
+    ) async {
       await pumpAction(tester, withUpdate: false);
 
       expect(find.byIcon(Icons.info_outline), findsNothing);
@@ -122,8 +127,9 @@ void main() {
   });
 
   group('ServiceUpdateAction (dialogo de update)', () {
-    testWidgets('dialogo de novo release mostra versoes e botao de update',
-        (tester) async {
+    testWidgets('dialogo de novo release mostra versoes e botao de update', (
+      tester,
+    ) async {
       await pumpAction(tester, withUpdate: true);
 
       await tester.tap(find.byIcon(Icons.system_update_alt));
@@ -139,8 +145,9 @@ void main() {
       expect(find.text('UPDATE_NOW'), findsOneWidget);
     });
 
-    testWidgets('dialogo de servico em dia nao oferece botao de update',
-        (tester) async {
+    testWidgets('dialogo de servico em dia nao oferece botao de update', (
+      tester,
+    ) async {
       final bloc = buildBloc(withUpdate: false);
       bloc.add(const RefreshRequested());
       await tester.pumpWidget(
@@ -149,17 +156,19 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: Builder(
-                builder: (context) => TextButton(
-                  onPressed: () {
-                    final loaded = context.read<NasStatusBloc>().state as Loaded;
-                    showServiceUpdateDialog(
-                      context,
-                      loaded.services.first,
-                      Colors.green,
-                    );
-                  },
-                  child: const Text('OPEN'),
-                ),
+                builder:
+                    (context) => TextButton(
+                      onPressed: () {
+                        final loaded =
+                            context.read<NasStatusBloc>().state as Loaded;
+                        showServiceUpdateDialog(
+                          context,
+                          loaded.services.first,
+                          Colors.green,
+                        );
+                      },
+                      child: const Text('OPEN'),
+                    ),
               ),
             ),
           ),
@@ -174,13 +183,14 @@ void main() {
       expect(find.text('CANCEL'), findsOneWidget);
     });
 
-    testWidgets('versao local sem label cai no fallback do digest curto',
-        (tester) async {
+    testWidgets('versao local sem label cai no fallback do digest curto', (
+      tester,
+    ) async {
       final bloc = buildBloc(withUpdate: true);
       final services = [
-        serviceWithUpdate(localVersion: null).copyWith(
-          localDigest: 'sha256:abcdef123456789',
-        ),
+        serviceWithUpdate(
+          localVersion: null,
+        ).copyWith(localDigest: 'sha256:abcdef123456789'),
         testServices[1],
       ];
       when(
@@ -196,7 +206,10 @@ void main() {
           value: bloc,
           child: const MaterialApp(
             home: Scaffold(
-              body: ServiceUpdateAction(serviceName: 'Jellyfin', color: Colors.green),
+              body: ServiceUpdateAction(
+                serviceName: 'Jellyfin',
+                color: Colors.green,
+              ),
             ),
           ),
         ),
@@ -211,44 +224,44 @@ void main() {
     });
 
     testWidgets(
-        'UPDATE_NOW dispara o update e mostra aviso de tarefa em background',
-        (tester) async {
-      final bloc = await pumpAction(tester, withUpdate: true);
+      'UPDATE_NOW dispara o update e mostra aviso de tarefa em background',
+      (tester) async {
+        final bloc = await pumpAction(tester, withUpdate: true);
 
-      await tester.tap(find.byIcon(Icons.system_update_alt));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('UPDATE_NOW'));
-      await tester.pump();
+        await tester.tap(find.byIcon(Icons.system_update_alt));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('UPDATE_NOW'));
+        await tester.pump();
 
-      expect(
-        find.textContaining('Atualização de Jellyfin iniciada'),
-        findsOneWidget,
-      );
+        expect(
+          find.textContaining('Atualização de Jellyfin iniciada'),
+          findsOneWidget,
+        );
 
-      // Aguarda o fluxo do bloc (delay de 5s + refresh) completar.
-      await tester.pumpAndSettle(const Duration(seconds: 6));
+        // Aguarda o fluxo do bloc (delay de 5s + refresh) completar.
+        await tester.pumpAndSettle(const Duration(seconds: 6));
 
-      verify(
-        () => repository.updateService(any(), any(), 'Jellyfin'),
-      ).called(1);
-      final state = bloc.state as Loaded;
-      expect(
-        state.services.firstWhere((s) => s.name == 'Jellyfin').localVersion,
-        'v2.0.0',
-      );
-    });
+        verify(
+          () => repository.updateService(any(), any(), 'Jellyfin'),
+        ).called(1);
+        final state = bloc.state as Loaded;
+        expect(
+          state.services.firstWhere((s) => s.name == 'Jellyfin').localVersion,
+          'v2.0.0',
+        );
+      },
+    );
 
-    testWidgets('ServiceRefreshAction dispara check de update do servico',
-        (tester) async {
+    testWidgets('ServiceRefreshAction dispara check de update do servico', (
+      tester,
+    ) async {
       final bloc = buildBloc(withUpdate: true);
       bloc.add(const RefreshRequested());
       await tester.pumpWidget(
         BlocProvider.value(
           value: bloc,
           child: const MaterialApp(
-            home: Scaffold(
-              body: ServiceRefreshAction(serviceName: 'Jellyfin'),
-            ),
+            home: Scaffold(body: ServiceRefreshAction(serviceName: 'Jellyfin')),
           ),
         ),
       );
@@ -258,18 +271,15 @@ void main() {
       await tester.pumpAndSettle();
 
       verify(
-        () => repository.refreshServiceUpdateInfo(
-          any(),
-          any(),
-          any(),
-        ),
+        () => repository.refreshServiceUpdateInfo(any(), any(), any()),
       ).called(1);
     });
   });
 
   group('AttentionPanel', () {
-    testWidgets('lista so offline e omite update e quem esta saudavel',
-        (tester) async {
+    testWidgets('lista so offline e omite update e quem esta saudavel', (
+      tester,
+    ) async {
       final services = [
         serviceWithUpdate().copyWith(isOnline: true),
         testServices[1].copyWith(isOnline: false, isDeployed: true),
@@ -303,11 +313,7 @@ void main() {
       ];
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AttentionPanel(services: services),
-          ),
-        ),
+        MaterialApp(home: Scaffold(body: AttentionPanel(services: services))),
       );
 
       expect(find.textContaining('NO_UPDATES'), findsNothing);
@@ -323,8 +329,18 @@ void main() {
 
       final services = [
         serviceWithUpdate(name: 'Seerr').copyWith(isOnline: true, port: '5055'),
-        const NasService(name: 'Lidarr', port: '8686', description: 'Music', isOnline: true),
-        const NasService(name: 'Syncthing', port: '8384', description: 'Music DL', isOnline: false),
+        const NasService(
+          name: 'Lidarr',
+          port: '8686',
+          description: 'Music',
+          isOnline: true,
+        ),
+        const NasService(
+          name: 'Syncthing',
+          port: '8384',
+          description: 'Music DL',
+          isOnline: false,
+        ),
         serviceWithUpdate().copyWith(isOnline: true),
       ];
 
@@ -332,12 +348,13 @@ void main() {
         BlocProvider(
           create: (_) => buildBloc(),
           child: MaterialApp(
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(
-                textScaler: const TextScaler.linear(1.3),
-              ),
-              child: child!,
-            ),
+            builder:
+                (context, child) => MediaQuery(
+                  data: MediaQuery.of(
+                    context,
+                  ).copyWith(textScaler: const TextScaler.linear(1.3)),
+                  child: child!,
+                ),
             home: Scaffold(
               body: ListView(
                 children: [
@@ -358,19 +375,21 @@ void main() {
   });
 
   group('TuiToast', () {
-    testWidgets('erro fica na tela com prefixo e dismiss', (tester) async {
+    testWidgets('erro some sozinho, sem botão de fechar', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () => TuiToast.show(
-                  context,
-                  'Falha ao sincronizar.',
-                  kind: TuiToastKind.error,
-                ),
-                child: const Text('TOAST'),
-              ),
+              builder:
+                  (context) => TextButton(
+                    onPressed:
+                        () => TuiToast.show(
+                          context,
+                          'Falha ao sincronizar.',
+                          kind: TuiToastKind.error,
+                        ),
+                    child: const Text('TOAST'),
+                  ),
             ),
           ),
         ),
@@ -381,7 +400,12 @@ void main() {
 
       expect(find.textContaining('[ERR]'), findsOneWidget);
       expect(find.textContaining('Falha ao sincronizar.'), findsOneWidget);
-      expect(find.text('DISMISS'), findsOneWidget);
+      expect(find.text('DISMISS'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(find.textContaining('[ERR]'), findsNothing);
+      expect(find.textContaining('Falha ao sincronizar.'), findsNothing);
     });
   });
 }
