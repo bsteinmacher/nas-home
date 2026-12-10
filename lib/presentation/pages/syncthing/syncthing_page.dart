@@ -38,12 +38,14 @@ class _SyncthingViewState extends State<_SyncthingView> {
   final TextEditingController _urlController = TextEditingController();
   final TextEditingController _artistController = TextEditingController();
   final TextEditingController _albumController = TextEditingController();
+  final TextEditingController _folderController = TextEditingController();
 
   @override
   void dispose() {
     _urlController.dispose();
     _artistController.dispose();
     _albumController.dispose();
+    _folderController.dispose();
     super.dispose();
   }
 
@@ -58,8 +60,10 @@ class _SyncthingViewState extends State<_SyncthingView> {
   void _syncDrafts(MusicDlState state) {
     final artist = state.draftArtist ?? '';
     final album = state.draftAlbum ?? '';
+    final folder = state.draftFolder ?? '';
     if (_artistController.text != artist) _artistController.text = artist;
     if (_albumController.text != album) _albumController.text = album;
+    if (_folderController.text != folder) _folderController.text = folder;
   }
 
   @override
@@ -68,110 +72,138 @@ class _SyncthingViewState extends State<_SyncthingView> {
       serviceName: 'Syncthing',
       title: 'MUSIC_DL',
       themeColor: AppColors.syncthing,
-      body: BlocConsumer<MusicDlBloc, MusicDlState>(
-        listenWhen: (previous, current) =>
-            previous.notice != current.notice ||
-            previous.error != current.error ||
-            previous.draftArtist != current.draftArtist ||
-            previous.draftAlbum != current.draftAlbum,
-        listener: (context, state) {
-          _syncDrafts(state);
-          final message = state.error ?? state.notice;
-          if (message == null || message.isEmpty) return;
-          if (state.notice == null && state.error == null) return;
-          TuiToast.show(
-            context,
-            message,
-            kind: state.error != null ? TuiToastKind.error : TuiToastKind.success,
-          );
-        },
-        builder: (context, state) {
-          if (state.loading && state.folders.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final kind = state.inspection?.kind;
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            children: [
-              TuiInputField(
-                label: 'YouTube URL',
-                controller: _urlController,
-                hintText: 'https://music.youtube.com/...',
-                textInputAction: TextInputAction.done,
-                onChanged: (value) =>
-                    context.read<MusicDlBloc>().add(MusicDlUrlChanged(value)),
-                onSubmitted: (_) {
-                  if (!state.canDownload) return;
-                  context.read<MusicDlBloc>().add(const MusicDlUrlSubmitted());
-                },
-                suffixIcon: IconButton(
-                  tooltip: 'Colar',
-                  onPressed: _pasteUrl,
-                  icon: const Icon(Icons.paste, color: AppColors.textSecondary),
-                ),
-              ),
-              if (state.inspecting) ...[
-                const SizedBox(height: AppSpacing.md),
-                const Row(
-                  children: [
-                    BrailleSpinner(fontSize: 16, color: AppColors.syncthing),
-                    SizedBox(width: AppSpacing.sm),
-                    Text('Detectando...'),
-                  ],
-                ),
-              ],
-              if (kind == 'album') ...[
-                const SizedBox(height: AppSpacing.md),
-                _AlbumCard(
-                  inspection: state.inspection!,
-                  artistController: _artistController,
-                  albumController: _albumController,
-                ),
-              ] else if (kind == 'playlist') ...[
-                const SizedBox(height: AppSpacing.md),
-                _DetectedPlaylistCard(inspection: state.inspection!),
-              ] else if (kind == 'video') ...[
-                const SizedBox(height: AppSpacing.md),
-                if ((state.inspection?.title ?? '').trim().isNotEmpty)
-                  Text(
-                    state.inspection!.title!,
-                    style: AppTypography.cardTitle,
+      body: BlocListener<MusicDlBloc, MusicDlState>(
+        listenWhen:
+            (previous, current) =>
+                previous.draftArtist != current.draftArtist ||
+                previous.draftAlbum != current.draftAlbum ||
+                previous.draftFolder != current.draftFolder,
+        listener: (context, state) => _syncDrafts(state),
+        child: BlocConsumer<MusicDlBloc, MusicDlState>(
+          listenWhen:
+              (previous, current) =>
+                  previous.notice != current.notice ||
+                  previous.error != current.error,
+          listener: (context, state) {
+            final message = state.error ?? state.notice;
+            if (message == null || message.isEmpty) {
+              TuiToast.hide();
+              return;
+            }
+            TuiToast.show(
+              context,
+              message,
+              kind:
+                  state.error != null
+                      ? TuiToastKind.error
+                      : TuiToastKind.success,
+            );
+          },
+          builder: (context, state) {
+            if (state.loading && state.folders.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final detected = state.inspection?.kind;
+            final mode = state.downloadKind ?? detected;
+            return ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              children: [
+                TuiInputField(
+                  label: 'YouTube URL',
+                  controller: _urlController,
+                  hintText: 'https://music.youtube.com/...',
+                  textInputAction: TextInputAction.done,
+                  onChanged:
+                      (value) => context.read<MusicDlBloc>().add(
+                        MusicDlUrlChanged(value),
+                      ),
+                  onSubmitted: (_) {
+                    if (!state.canDownload) return;
+                    context.read<MusicDlBloc>().add(
+                      const MusicDlUrlSubmitted(),
+                    );
+                  },
+                  suffixIcon: IconButton(
+                    tooltip: 'Colar',
+                    onPressed: _pasteUrl,
+                    icon: const Icon(
+                      Icons.paste,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-              ],
-              if (state.inspection != null) ...[
+                ),
+                if (state.inspecting) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const Row(
+                    children: [
+                      BrailleSpinner(fontSize: 16, color: AppColors.syncthing),
+                      SizedBox(width: AppSpacing.sm),
+                      Text('Detectando...'),
+                    ],
+                  ),
+                ],
+                if (detected == 'album' || detected == 'playlist') ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _KindSelector(mode: mode ?? 'playlist'),
+                  const SizedBox(height: AppSpacing.md),
+                  if (mode == 'album')
+                    _AlbumCard(
+                      inspection: state.inspection!,
+                      artistController: _artistController,
+                      albumController: _albumController,
+                    )
+                  else
+                    _DetectedPlaylistCard(
+                      inspection: state.inspection!,
+                      folderController: _folderController,
+                      folder: state.draftFolder ?? '',
+                    ),
+                ] else if (detected == 'video') ...[
+                  const SizedBox(height: AppSpacing.md),
+                  if ((state.inspection?.title ?? '').trim().isNotEmpty)
+                    Text(
+                      state.inspection!.title!,
+                      style: AppTypography.cardTitle,
+                    ),
+                ],
+                if (state.inspection != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TuiDialogButton(
+                      label:
+                          state.submitting
+                              ? 'Enviando'
+                              : state.hasActiveJobForUrl
+                              ? 'Baixando'
+                              : 'Baixar',
+                      isPrimary: true,
+                      color:
+                          state.canDownload
+                              ? AppColors.syncthing
+                              : AppColors.textMuted,
+                      onPressed:
+                          state.canDownload
+                              ? () => context.read<MusicDlBloc>().add(
+                                const MusicDlUrlSubmitted(),
+                              )
+                              : () {},
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                Text('// JOBS', style: AppTypography.sectionHeader),
                 const SizedBox(height: AppSpacing.sm),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TuiDialogButton(
-                    label: state.submitting
-                        ? 'Enviando'
-                        : state.hasActiveJobForUrl
-                        ? 'Baixando'
-                        : 'Baixar',
-                    isPrimary: true,
-                    color: state.canDownload
-                        ? AppColors.syncthing
-                        : AppColors.textMuted,
-                    onPressed: state.canDownload
-                        ? () => context.read<MusicDlBloc>().add(
-                            const MusicDlUrlSubmitted(),
-                          )
-                        : () {},
+                if (state.jobs.isEmpty)
+                  Text(
+                    'Nenhum download ainda.',
+                    style: AppTypography.moduleSublabel,
                   ),
-                ),
+                ...state.jobs.map((job) => _JobTile(job: job)),
               ],
-              const SizedBox(height: AppSpacing.lg),
-              Text('// JOBS', style: AppTypography.sectionHeader),
-              const SizedBox(height: AppSpacing.sm),
-              if (state.jobs.isEmpty)
-                Text(
-                  'Nenhum download ainda.',
-                  style: AppTypography.moduleSublabel,
-                ),
-              ...state.jobs.map((job) => _JobTile(job: job)),
-            ],
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
@@ -201,15 +233,19 @@ class _AlbumCard extends StatelessWidget {
         TuiInputField(
           label: 'Artista',
           controller: artistController,
-          onChanged: (value) =>
-              context.read<MusicDlBloc>().add(MusicDlDraftArtistChanged(value)),
+          onChanged:
+              (value) => context.read<MusicDlBloc>().add(
+                MusicDlDraftArtistChanged(value),
+              ),
         ),
         const SizedBox(height: AppSpacing.sm),
         TuiInputField(
           label: 'Álbum',
           controller: albumController,
-          onChanged: (value) =>
-              context.read<MusicDlBloc>().add(MusicDlDraftAlbumChanged(value)),
+          onChanged:
+              (value) => context.read<MusicDlBloc>().add(
+                MusicDlDraftAlbumChanged(value),
+              ),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
@@ -221,14 +257,48 @@ class _AlbumCard extends StatelessWidget {
   }
 }
 
-class _DetectedPlaylistCard extends StatelessWidget {
-  final MusicDlInspection inspection;
+class _KindSelector extends StatelessWidget {
+  final String mode;
 
-  const _DetectedPlaylistCard({required this.inspection});
+  const _KindSelector({required this.mode});
 
   @override
   Widget build(BuildContext context) {
-    final title = (inspection.title ?? '').trim();
+    final bloc = context.read<MusicDlBloc>();
+    return Row(
+      children: [
+        TuiDialogButton(
+          label: 'Álbum',
+          isPrimary: mode == 'album',
+          color: mode == 'album' ? AppColors.syncthing : null,
+          onPressed: () => bloc.add(const MusicDlKindChanged('album')),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        TuiDialogButton(
+          label: 'Playlist',
+          isPrimary: mode == 'playlist',
+          color: mode == 'playlist' ? AppColors.syncthing : null,
+          onPressed: () => bloc.add(const MusicDlKindChanged('playlist')),
+        ),
+      ],
+    );
+  }
+}
+
+class _DetectedPlaylistCard extends StatelessWidget {
+  final MusicDlInspection inspection;
+  final TextEditingController folderController;
+  final String folder;
+
+  const _DetectedPlaylistCard({
+    required this.inspection,
+    required this.folderController,
+    required this.folder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final name = folder.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -236,13 +306,18 @@ class _DetectedPlaylistCard extends StatelessWidget {
           '// PLAYLIST · ${inspection.trackCount ?? 0} FAIXAS',
           style: AppTypography.sectionHeader,
         ),
-        if (title.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(title, style: AppTypography.cardTitle),
-        ],
+        const SizedBox(height: AppSpacing.sm),
+        TuiInputField(
+          label: 'Pasta',
+          controller: folderController,
+          onChanged:
+              (value) => context.read<MusicDlBloc>().add(
+                MusicDlDraftFolderChanged(value),
+              ),
+        ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Cada faixa vai para music/Artista/Álbum',
+          'Vai para music/YouTube/$name · Album Artist: Various Artists',
           style: AppTypography.moduleSublabel,
         ),
       ],

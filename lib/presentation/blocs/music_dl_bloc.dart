@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import '../../domain/entities/music_dl.dart';
+import '../../domain/music_dl_exception.dart';
 import '../../domain/usecases/music_dl_usecases.dart';
 
 part 'music_dl_bloc.freezed.dart';
@@ -25,6 +26,7 @@ abstract class MusicDlEvent with _$MusicDlEvent {
       MusicDlDraftAlbumChanged;
   const factory MusicDlEvent.draftFolderChanged(String value) =
       MusicDlDraftFolderChanged;
+  const factory MusicDlEvent.kindChanged(String kind) = MusicDlKindChanged;
   const factory MusicDlEvent.resyncRequested(String folder) =
       MusicDlResyncRequested;
   const factory MusicDlEvent.pollRequested() = MusicDlPollRequested;
@@ -46,6 +48,7 @@ abstract class MusicDlState with _$MusicDlState {
     String? draftArtist,
     String? draftAlbum,
     String? draftFolder,
+    String? downloadKind,
     @Default(true) bool setAlbum,
     String? error,
     String? notice,
@@ -60,11 +63,12 @@ abstract class MusicDlState with _$MusicDlState {
 
   bool get canDownload {
     if (downloadBlocked || inspection == null) return false;
-    switch (inspection!.kind) {
+    switch (downloadKind ?? inspection!.kind) {
       case 'album':
         return (draftArtist ?? '').trim().isNotEmpty &&
             (draftAlbum ?? '').trim().isNotEmpty;
       case 'playlist':
+        return (draftFolder ?? '').trim().isNotEmpty;
       case 'video':
         return true;
       default:
@@ -103,6 +107,7 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
     on<MusicDlDraftArtistChanged>(_onDraftArtistChanged);
     on<MusicDlDraftAlbumChanged>(_onDraftAlbumChanged);
     on<MusicDlDraftFolderChanged>(_onDraftFolderChanged);
+    on<MusicDlKindChanged>(_onKindChanged);
     on<MusicDlResyncRequested>(_onResyncRequested);
     on<MusicDlPollRequested>(_onPollRequested);
   }
@@ -167,18 +172,14 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
           draftArtist: null,
           draftAlbum: null,
           draftFolder: null,
+          downloadKind: null,
         ),
       );
       return;
     }
     final generation = _inspectGeneration;
     emit(
-      state.copyWith(
-        url: url,
-        inspecting: true,
-        inspection: null,
-        error: null,
-      ),
+      state.copyWith(url: url, inspecting: true, inspection: null, error: null),
     );
     _inspectTimer = Timer(const Duration(milliseconds: 600), () {
       add(MusicDlInspectRequested(url, generation));
@@ -199,7 +200,8 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
           inspection: inspection,
           draftArtist: inspection.suggestedArtist,
           draftAlbum: inspection.suggestedAlbum,
-          draftFolder: inspection.existingFolder ?? inspection.suggestedFolder,
+          draftFolder: inspection.suggestedFolder,
+          downloadKind: inspection.kind == 'video' ? null : inspection.kind,
           error: null,
         ),
       );
@@ -244,6 +246,11 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
     emit(state.copyWith(draftFolder: event.value));
   }
 
+  void _onKindChanged(MusicDlKindChanged event, Emitter<MusicDlState> emit) {
+    if (event.kind != 'album' && event.kind != 'playlist') return;
+    emit(state.copyWith(downloadKind: event.kind));
+  }
+
   Future<void> _onFolderCreated(
     MusicDlFolderCreated event,
     Emitter<MusicDlState> emit,
@@ -283,7 +290,8 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
       return;
     }
     final inspection = state.inspection;
-    if (inspection?.kind == 'album') {
+    final mode = state.downloadKind ?? inspection?.kind;
+    if (mode == 'album') {
       final artist = state.draftArtist?.trim() ?? '';
       final album = state.draftAlbum?.trim() ?? '';
       if (artist.isEmpty || album.isEmpty) {
@@ -313,12 +321,18 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
       }
       return;
     }
-    if (inspection?.kind == 'playlist') {
+    if (mode == 'playlist') {
+      final folder = state.draftFolder?.trim() ?? '';
+      if (folder.isEmpty) {
+        emit(state.copyWith(error: 'Informe o nome da playlist'));
+        return;
+      }
       emit(state.copyWith(submitting: true, error: null, notice: null));
       try {
         await createJob.execute(
           url: url,
           kind: 'playlist',
+          folder: folder,
           setAlbum: false,
           title: inspection?.title,
         );
@@ -327,7 +341,7 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
           state.copyWith(
             submitting: false,
             jobs: jobs,
-            notice: 'Playlist enviada para music/Artista/Álbum',
+            notice: 'Playlist enviada para YouTube/$folder',
           ),
         );
         _syncPolling(jobs);
@@ -390,6 +404,9 @@ class MusicDlBloc extends Bloc<MusicDlEvent, MusicDlState> {
         state.copyWith(jobs: jobs, folders: folders, error: null, notice: null),
       );
       _syncPolling(jobs);
+    } on MusicDlException catch (e) {
+      if (e.offline) return;
+      emit(state.copyWith(error: e.message));
     } catch (e) {
       emit(state.copyWith(error: e.toString()));
     }

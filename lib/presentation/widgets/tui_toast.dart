@@ -37,7 +37,6 @@ class TuiToast {
             message: message,
             kind: kind,
             bottomInset: bottomInset,
-            onDismiss: hide,
           ),
         );
       },
@@ -45,10 +44,7 @@ class TuiToast {
 
     overlay.insert(entry);
     _entry = entry;
-
-    if (kind != TuiToastKind.error) {
-      _timer = Timer(const Duration(seconds: 4), hide);
-    }
+    _timer = Timer(const Duration(seconds: 4), hide);
   }
 
   static void hide() {
@@ -66,13 +62,11 @@ class _TuiToastBanner extends StatelessWidget {
   final String message;
   final TuiToastKind kind;
   final double bottomInset;
-  final VoidCallback onDismiss;
 
   const _TuiToastBanner({
     required this.message,
     required this.kind,
     required this.bottomInset,
-    required this.onDismiss,
   });
 
   @override
@@ -145,23 +139,6 @@ class _TuiToastBanner extends StatelessWidget {
                           ),
                         ),
                       ),
-                      if (kind == TuiToastKind.error)
-                        TextButton(
-                          onPressed: onDismiss,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.textPrimary,
-                            minimumSize: const Size(44, 44),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                            ),
-                          ),
-                          child: Text(
-                            'DISMISS',
-                            style: AppTypography.micro.copyWith(
-                              color: AppColors.textPrimary,
-                            ),
-                          ),
-                        ),
                     ],
                   ),
                 ),
