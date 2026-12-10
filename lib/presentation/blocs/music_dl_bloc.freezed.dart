@@ -55,7 +55,7 @@ extension MusicDlEventPatterns on MusicDlEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( MusicDlStarted value)?  started,TResult Function( MusicDlUrlChanged value)?  urlChanged,TResult Function( MusicDlInspectRequested value)?  inspectRequested,TResult Function( MusicDlUrlSubmitted value)?  urlSubmitted,TResult Function( MusicDlFolderSelected value)?  folderSelected,TResult Function( MusicDlFolderCreated value)?  folderCreated,TResult Function( MusicDlSetAlbumChanged value)?  setAlbumChanged,TResult Function( MusicDlDraftArtistChanged value)?  draftArtistChanged,TResult Function( MusicDlDraftAlbumChanged value)?  draftAlbumChanged,TResult Function( MusicDlDraftFolderChanged value)?  draftFolderChanged,TResult Function( MusicDlResyncRequested value)?  resyncRequested,TResult Function( MusicDlPollRequested value)?  pollRequested,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( MusicDlStarted value)?  started,TResult Function( MusicDlUrlChanged value)?  urlChanged,TResult Function( MusicDlInspectRequested value)?  inspectRequested,TResult Function( MusicDlUrlSubmitted value)?  urlSubmitted,TResult Function( MusicDlFolderSelected value)?  folderSelected,TResult Function( MusicDlFolderCreated value)?  folderCreated,TResult Function( MusicDlSetAlbumChanged value)?  setAlbumChanged,TResult Function( MusicDlDraftArtistChanged value)?  draftArtistChanged,TResult Function( MusicDlDraftAlbumChanged value)?  draftAlbumChanged,TResult Function( MusicDlDraftFolderChanged value)?  draftFolderChanged,TResult Function( MusicDlKindChanged value)?  kindChanged,TResult Function( MusicDlResyncRequested value)?  resyncRequested,TResult Function( MusicDlPollRequested value)?  pollRequested,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case MusicDlStarted() when started != null:
@@ -68,7 +68,8 @@ return folderCreated(_that);case MusicDlSetAlbumChanged() when setAlbumChanged !
 return setAlbumChanged(_that);case MusicDlDraftArtistChanged() when draftArtistChanged != null:
 return draftArtistChanged(_that);case MusicDlDraftAlbumChanged() when draftAlbumChanged != null:
 return draftAlbumChanged(_that);case MusicDlDraftFolderChanged() when draftFolderChanged != null:
-return draftFolderChanged(_that);case MusicDlResyncRequested() when resyncRequested != null:
+return draftFolderChanged(_that);case MusicDlKindChanged() when kindChanged != null:
+return kindChanged(_that);case MusicDlResyncRequested() when resyncRequested != null:
 return resyncRequested(_that);case MusicDlPollRequested() when pollRequested != null:
 return pollRequested(_that);case _:
   return orElse();
@@ -88,7 +89,7 @@ return pollRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( MusicDlStarted value)  started,required TResult Function( MusicDlUrlChanged value)  urlChanged,required TResult Function( MusicDlInspectRequested value)  inspectRequested,required TResult Function( MusicDlUrlSubmitted value)  urlSubmitted,required TResult Function( MusicDlFolderSelected value)  folderSelected,required TResult Function( MusicDlFolderCreated value)  folderCreated,required TResult Function( MusicDlSetAlbumChanged value)  setAlbumChanged,required TResult Function( MusicDlDraftArtistChanged value)  draftArtistChanged,required TResult Function( MusicDlDraftAlbumChanged value)  draftAlbumChanged,required TResult Function( MusicDlDraftFolderChanged value)  draftFolderChanged,required TResult Function( MusicDlResyncRequested value)  resyncRequested,required TResult Function( MusicDlPollRequested value)  pollRequested,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( MusicDlStarted value)  started,required TResult Function( MusicDlUrlChanged value)  urlChanged,required TResult Function( MusicDlInspectRequested value)  inspectRequested,required TResult Function( MusicDlUrlSubmitted value)  urlSubmitted,required TResult Function( MusicDlFolderSelected value)  folderSelected,required TResult Function( MusicDlFolderCreated value)  folderCreated,required TResult Function( MusicDlSetAlbumChanged value)  setAlbumChanged,required TResult Function( MusicDlDraftArtistChanged value)  draftArtistChanged,required TResult Function( MusicDlDraftAlbumChanged value)  draftAlbumChanged,required TResult Function( MusicDlDraftFolderChanged value)  draftFolderChanged,required TResult Function( MusicDlKindChanged value)  kindChanged,required TResult Function( MusicDlResyncRequested value)  resyncRequested,required TResult Function( MusicDlPollRequested value)  pollRequested,}){
 final _that = this;
 switch (_that) {
 case MusicDlStarted():
@@ -101,7 +102,8 @@ return folderCreated(_that);case MusicDlSetAlbumChanged():
 return setAlbumChanged(_that);case MusicDlDraftArtistChanged():
 return draftArtistChanged(_that);case MusicDlDraftAlbumChanged():
 return draftAlbumChanged(_that);case MusicDlDraftFolderChanged():
-return draftFolderChanged(_that);case MusicDlResyncRequested():
+return draftFolderChanged(_that);case MusicDlKindChanged():
+return kindChanged(_that);case MusicDlResyncRequested():
 return resyncRequested(_that);case MusicDlPollRequested():
 return pollRequested(_that);case _:
   throw StateError('Unexpected subclass');
@@ -120,7 +122,7 @@ return pollRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( MusicDlStarted value)?  started,TResult? Function( MusicDlUrlChanged value)?  urlChanged,TResult? Function( MusicDlInspectRequested value)?  inspectRequested,TResult? Function( MusicDlUrlSubmitted value)?  urlSubmitted,TResult? Function( MusicDlFolderSelected value)?  folderSelected,TResult? Function( MusicDlFolderCreated value)?  folderCreated,TResult? Function( MusicDlSetAlbumChanged value)?  setAlbumChanged,TResult? Function( MusicDlDraftArtistChanged value)?  draftArtistChanged,TResult? Function( MusicDlDraftAlbumChanged value)?  draftAlbumChanged,TResult? Function( MusicDlDraftFolderChanged value)?  draftFolderChanged,TResult? Function( MusicDlResyncRequested value)?  resyncRequested,TResult? Function( MusicDlPollRequested value)?  pollRequested,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( MusicDlStarted value)?  started,TResult? Function( MusicDlUrlChanged value)?  urlChanged,TResult? Function( MusicDlInspectRequested value)?  inspectRequested,TResult? Function( MusicDlUrlSubmitted value)?  urlSubmitted,TResult? Function( MusicDlFolderSelected value)?  folderSelected,TResult? Function( MusicDlFolderCreated value)?  folderCreated,TResult? Function( MusicDlSetAlbumChanged value)?  setAlbumChanged,TResult? Function( MusicDlDraftArtistChanged value)?  draftArtistChanged,TResult? Function( MusicDlDraftAlbumChanged value)?  draftAlbumChanged,TResult? Function( MusicDlDraftFolderChanged value)?  draftFolderChanged,TResult? Function( MusicDlKindChanged value)?  kindChanged,TResult? Function( MusicDlResyncRequested value)?  resyncRequested,TResult? Function( MusicDlPollRequested value)?  pollRequested,}){
 final _that = this;
 switch (_that) {
 case MusicDlStarted() when started != null:
@@ -133,7 +135,8 @@ return folderCreated(_that);case MusicDlSetAlbumChanged() when setAlbumChanged !
 return setAlbumChanged(_that);case MusicDlDraftArtistChanged() when draftArtistChanged != null:
 return draftArtistChanged(_that);case MusicDlDraftAlbumChanged() when draftAlbumChanged != null:
 return draftAlbumChanged(_that);case MusicDlDraftFolderChanged() when draftFolderChanged != null:
-return draftFolderChanged(_that);case MusicDlResyncRequested() when resyncRequested != null:
+return draftFolderChanged(_that);case MusicDlKindChanged() when kindChanged != null:
+return kindChanged(_that);case MusicDlResyncRequested() when resyncRequested != null:
 return resyncRequested(_that);case MusicDlPollRequested() when pollRequested != null:
 return pollRequested(_that);case _:
   return null;
@@ -152,7 +155,7 @@ return pollRequested(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String url)?  urlChanged,TResult Function( String url,  int generation)?  inspectRequested,TResult Function()?  urlSubmitted,TResult Function( String? folder)?  folderSelected,TResult Function( String name)?  folderCreated,TResult Function( bool value)?  setAlbumChanged,TResult Function( String value)?  draftArtistChanged,TResult Function( String value)?  draftAlbumChanged,TResult Function( String value)?  draftFolderChanged,TResult Function( String folder)?  resyncRequested,TResult Function()?  pollRequested,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  started,TResult Function( String url)?  urlChanged,TResult Function( String url,  int generation)?  inspectRequested,TResult Function()?  urlSubmitted,TResult Function( String? folder)?  folderSelected,TResult Function( String name)?  folderCreated,TResult Function( bool value)?  setAlbumChanged,TResult Function( String value)?  draftArtistChanged,TResult Function( String value)?  draftAlbumChanged,TResult Function( String value)?  draftFolderChanged,TResult Function( String kind)?  kindChanged,TResult Function( String folder)?  resyncRequested,TResult Function()?  pollRequested,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case MusicDlStarted() when started != null:
 return started();case MusicDlUrlChanged() when urlChanged != null:
@@ -164,7 +167,8 @@ return folderCreated(_that.name);case MusicDlSetAlbumChanged() when setAlbumChan
 return setAlbumChanged(_that.value);case MusicDlDraftArtistChanged() when draftArtistChanged != null:
 return draftArtistChanged(_that.value);case MusicDlDraftAlbumChanged() when draftAlbumChanged != null:
 return draftAlbumChanged(_that.value);case MusicDlDraftFolderChanged() when draftFolderChanged != null:
-return draftFolderChanged(_that.value);case MusicDlResyncRequested() when resyncRequested != null:
+return draftFolderChanged(_that.value);case MusicDlKindChanged() when kindChanged != null:
+return kindChanged(_that.kind);case MusicDlResyncRequested() when resyncRequested != null:
 return resyncRequested(_that.folder);case MusicDlPollRequested() when pollRequested != null:
 return pollRequested();case _:
   return orElse();
@@ -184,7 +188,7 @@ return pollRequested();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String url)  urlChanged,required TResult Function( String url,  int generation)  inspectRequested,required TResult Function()  urlSubmitted,required TResult Function( String? folder)  folderSelected,required TResult Function( String name)  folderCreated,required TResult Function( bool value)  setAlbumChanged,required TResult Function( String value)  draftArtistChanged,required TResult Function( String value)  draftAlbumChanged,required TResult Function( String value)  draftFolderChanged,required TResult Function( String folder)  resyncRequested,required TResult Function()  pollRequested,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  started,required TResult Function( String url)  urlChanged,required TResult Function( String url,  int generation)  inspectRequested,required TResult Function()  urlSubmitted,required TResult Function( String? folder)  folderSelected,required TResult Function( String name)  folderCreated,required TResult Function( bool value)  setAlbumChanged,required TResult Function( String value)  draftArtistChanged,required TResult Function( String value)  draftAlbumChanged,required TResult Function( String value)  draftFolderChanged,required TResult Function( String kind)  kindChanged,required TResult Function( String folder)  resyncRequested,required TResult Function()  pollRequested,}) {final _that = this;
 switch (_that) {
 case MusicDlStarted():
 return started();case MusicDlUrlChanged():
@@ -196,7 +200,8 @@ return folderCreated(_that.name);case MusicDlSetAlbumChanged():
 return setAlbumChanged(_that.value);case MusicDlDraftArtistChanged():
 return draftArtistChanged(_that.value);case MusicDlDraftAlbumChanged():
 return draftAlbumChanged(_that.value);case MusicDlDraftFolderChanged():
-return draftFolderChanged(_that.value);case MusicDlResyncRequested():
+return draftFolderChanged(_that.value);case MusicDlKindChanged():
+return kindChanged(_that.kind);case MusicDlResyncRequested():
 return resyncRequested(_that.folder);case MusicDlPollRequested():
 return pollRequested();case _:
   throw StateError('Unexpected subclass');
@@ -215,7 +220,7 @@ return pollRequested();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String url)?  urlChanged,TResult? Function( String url,  int generation)?  inspectRequested,TResult? Function()?  urlSubmitted,TResult? Function( String? folder)?  folderSelected,TResult? Function( String name)?  folderCreated,TResult? Function( bool value)?  setAlbumChanged,TResult? Function( String value)?  draftArtistChanged,TResult? Function( String value)?  draftAlbumChanged,TResult? Function( String value)?  draftFolderChanged,TResult? Function( String folder)?  resyncRequested,TResult? Function()?  pollRequested,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  started,TResult? Function( String url)?  urlChanged,TResult? Function( String url,  int generation)?  inspectRequested,TResult? Function()?  urlSubmitted,TResult? Function( String? folder)?  folderSelected,TResult? Function( String name)?  folderCreated,TResult? Function( bool value)?  setAlbumChanged,TResult? Function( String value)?  draftArtistChanged,TResult? Function( String value)?  draftAlbumChanged,TResult? Function( String value)?  draftFolderChanged,TResult? Function( String kind)?  kindChanged,TResult? Function( String folder)?  resyncRequested,TResult? Function()?  pollRequested,}) {final _that = this;
 switch (_that) {
 case MusicDlStarted() when started != null:
 return started();case MusicDlUrlChanged() when urlChanged != null:
@@ -227,7 +232,8 @@ return folderCreated(_that.name);case MusicDlSetAlbumChanged() when setAlbumChan
 return setAlbumChanged(_that.value);case MusicDlDraftArtistChanged() when draftArtistChanged != null:
 return draftArtistChanged(_that.value);case MusicDlDraftAlbumChanged() when draftAlbumChanged != null:
 return draftAlbumChanged(_that.value);case MusicDlDraftFolderChanged() when draftFolderChanged != null:
-return draftFolderChanged(_that.value);case MusicDlResyncRequested() when resyncRequested != null:
+return draftFolderChanged(_that.value);case MusicDlKindChanged() when kindChanged != null:
+return kindChanged(_that.kind);case MusicDlResyncRequested() when resyncRequested != null:
 return resyncRequested(_that.folder);case MusicDlPollRequested() when pollRequested != null:
 return pollRequested();case _:
   return null;
@@ -834,6 +840,72 @@ as String,
 /// @nodoc
 
 
+class MusicDlKindChanged implements MusicDlEvent {
+  const MusicDlKindChanged(this.kind);
+  
+
+ final  String kind;
+
+/// Create a copy of MusicDlEvent
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$MusicDlKindChangedCopyWith<MusicDlKindChanged> get copyWith => _$MusicDlKindChangedCopyWithImpl<MusicDlKindChanged>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MusicDlKindChanged&&(identical(other.kind, kind) || other.kind == kind));
+}
+
+
+@override
+int get hashCode => Object.hash(runtimeType,kind);
+
+@override
+String toString() {
+  return 'MusicDlEvent.kindChanged(kind: $kind)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $MusicDlKindChangedCopyWith<$Res> implements $MusicDlEventCopyWith<$Res> {
+  factory $MusicDlKindChangedCopyWith(MusicDlKindChanged value, $Res Function(MusicDlKindChanged) _then) = _$MusicDlKindChangedCopyWithImpl;
+@useResult
+$Res call({
+ String kind
+});
+
+
+
+
+}
+/// @nodoc
+class _$MusicDlKindChangedCopyWithImpl<$Res>
+    implements $MusicDlKindChangedCopyWith<$Res> {
+  _$MusicDlKindChangedCopyWithImpl(this._self, this._then);
+
+  final MusicDlKindChanged _self;
+  final $Res Function(MusicDlKindChanged) _then;
+
+/// Create a copy of MusicDlEvent
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? kind = null,}) {
+  return _then(MusicDlKindChanged(
+null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
 class MusicDlResyncRequested implements MusicDlEvent {
   const MusicDlResyncRequested(this.folder);
   
@@ -932,7 +1004,7 @@ String toString() {
 /// @nodoc
 mixin _$MusicDlState {
 
- bool get loading; bool get submitting; bool get inspecting; String get url; List<MusicFolder> get folders; List<MusicDlJob> get jobs; MusicDlInspection? get inspection; String? get selectedFolder; String? get draftArtist; String? get draftAlbum; String? get draftFolder; bool get setAlbum; String? get error; String? get notice;
+ bool get loading; bool get submitting; bool get inspecting; String get url; List<MusicFolder> get folders; List<MusicDlJob> get jobs; MusicDlInspection? get inspection; String? get selectedFolder; String? get draftArtist; String? get draftAlbum; String? get draftFolder; String? get downloadKind; bool get setAlbum; String? get error; String? get notice;
 /// Create a copy of MusicDlState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -943,16 +1015,16 @@ $MusicDlStateCopyWith<MusicDlState> get copyWith => _$MusicDlStateCopyWithImpl<M
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is MusicDlState&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.inspecting, inspecting) || other.inspecting == inspecting)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other.folders, folders)&&const DeepCollectionEquality().equals(other.jobs, jobs)&&(identical(other.inspection, inspection) || other.inspection == inspection)&&(identical(other.selectedFolder, selectedFolder) || other.selectedFolder == selectedFolder)&&(identical(other.draftArtist, draftArtist) || other.draftArtist == draftArtist)&&(identical(other.draftAlbum, draftAlbum) || other.draftAlbum == draftAlbum)&&(identical(other.draftFolder, draftFolder) || other.draftFolder == draftFolder)&&(identical(other.setAlbum, setAlbum) || other.setAlbum == setAlbum)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is MusicDlState&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.inspecting, inspecting) || other.inspecting == inspecting)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other.folders, folders)&&const DeepCollectionEquality().equals(other.jobs, jobs)&&(identical(other.inspection, inspection) || other.inspection == inspection)&&(identical(other.selectedFolder, selectedFolder) || other.selectedFolder == selectedFolder)&&(identical(other.draftArtist, draftArtist) || other.draftArtist == draftArtist)&&(identical(other.draftAlbum, draftAlbum) || other.draftAlbum == draftAlbum)&&(identical(other.draftFolder, draftFolder) || other.draftFolder == draftFolder)&&(identical(other.downloadKind, downloadKind) || other.downloadKind == downloadKind)&&(identical(other.setAlbum, setAlbum) || other.setAlbum == setAlbum)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,loading,submitting,inspecting,url,const DeepCollectionEquality().hash(folders),const DeepCollectionEquality().hash(jobs),inspection,selectedFolder,draftArtist,draftAlbum,draftFolder,setAlbum,error,notice);
+int get hashCode => Object.hash(runtimeType,loading,submitting,inspecting,url,const DeepCollectionEquality().hash(folders),const DeepCollectionEquality().hash(jobs),inspection,selectedFolder,draftArtist,draftAlbum,draftFolder,downloadKind,setAlbum,error,notice);
 
 @override
 String toString() {
-  return 'MusicDlState(loading: $loading, submitting: $submitting, inspecting: $inspecting, url: $url, folders: $folders, jobs: $jobs, inspection: $inspection, selectedFolder: $selectedFolder, draftArtist: $draftArtist, draftAlbum: $draftAlbum, draftFolder: $draftFolder, setAlbum: $setAlbum, error: $error, notice: $notice)';
+  return 'MusicDlState(loading: $loading, submitting: $submitting, inspecting: $inspecting, url: $url, folders: $folders, jobs: $jobs, inspection: $inspection, selectedFolder: $selectedFolder, draftArtist: $draftArtist, draftAlbum: $draftAlbum, draftFolder: $draftFolder, downloadKind: $downloadKind, setAlbum: $setAlbum, error: $error, notice: $notice)';
 }
 
 
@@ -963,7 +1035,7 @@ abstract mixin class $MusicDlStateCopyWith<$Res>  {
   factory $MusicDlStateCopyWith(MusicDlState value, $Res Function(MusicDlState) _then) = _$MusicDlStateCopyWithImpl;
 @useResult
 $Res call({
- bool loading, bool submitting, bool inspecting, String url, List<MusicFolder> folders, List<MusicDlJob> jobs, MusicDlInspection? inspection, String? selectedFolder, String? draftArtist, String? draftAlbum, String? draftFolder, bool setAlbum, String? error, String? notice
+ bool loading, bool submitting, bool inspecting, String url, List<MusicFolder> folders, List<MusicDlJob> jobs, MusicDlInspection? inspection, String? selectedFolder, String? draftArtist, String? draftAlbum, String? draftFolder, String? downloadKind, bool setAlbum, String? error, String? notice
 });
 
 
@@ -980,7 +1052,7 @@ class _$MusicDlStateCopyWithImpl<$Res>
 
 /// Create a copy of MusicDlState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? loading = null,Object? submitting = null,Object? inspecting = null,Object? url = null,Object? folders = null,Object? jobs = null,Object? inspection = freezed,Object? selectedFolder = freezed,Object? draftArtist = freezed,Object? draftAlbum = freezed,Object? draftFolder = freezed,Object? setAlbum = null,Object? error = freezed,Object? notice = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? loading = null,Object? submitting = null,Object? inspecting = null,Object? url = null,Object? folders = null,Object? jobs = null,Object? inspection = freezed,Object? selectedFolder = freezed,Object? draftArtist = freezed,Object? draftAlbum = freezed,Object? draftFolder = freezed,Object? downloadKind = freezed,Object? setAlbum = null,Object? error = freezed,Object? notice = freezed,}) {
   return _then(_self.copyWith(
 loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable
@@ -993,6 +1065,7 @@ as MusicDlInspection?,selectedFolder: freezed == selectedFolder ? _self.selected
 as String?,draftArtist: freezed == draftArtist ? _self.draftArtist : draftArtist // ignore: cast_nullable_to_non_nullable
 as String?,draftAlbum: freezed == draftAlbum ? _self.draftAlbum : draftAlbum // ignore: cast_nullable_to_non_nullable
 as String?,draftFolder: freezed == draftFolder ? _self.draftFolder : draftFolder // ignore: cast_nullable_to_non_nullable
+as String?,downloadKind: freezed == downloadKind ? _self.downloadKind : downloadKind // ignore: cast_nullable_to_non_nullable
 as String?,setAlbum: null == setAlbum ? _self.setAlbum : setAlbum // ignore: cast_nullable_to_non_nullable
 as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable
@@ -1093,10 +1166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool loading,  bool submitting,  bool inspecting,  String url,  List<MusicFolder> folders,  List<MusicDlJob> jobs,  MusicDlInspection? inspection,  String? selectedFolder,  String? draftArtist,  String? draftAlbum,  String? draftFolder,  bool setAlbum,  String? error,  String? notice)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool loading,  bool submitting,  bool inspecting,  String url,  List<MusicFolder> folders,  List<MusicDlJob> jobs,  MusicDlInspection? inspection,  String? selectedFolder,  String? draftArtist,  String? draftAlbum,  String? draftFolder,  String? downloadKind,  bool setAlbum,  String? error,  String? notice)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _MusicDlState() when $default != null:
-return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.folders,_that.jobs,_that.inspection,_that.selectedFolder,_that.draftArtist,_that.draftAlbum,_that.draftFolder,_that.setAlbum,_that.error,_that.notice);case _:
+return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.folders,_that.jobs,_that.inspection,_that.selectedFolder,_that.draftArtist,_that.draftAlbum,_that.draftFolder,_that.downloadKind,_that.setAlbum,_that.error,_that.notice);case _:
   return orElse();
 
 }
@@ -1114,10 +1187,10 @@ return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool loading,  bool submitting,  bool inspecting,  String url,  List<MusicFolder> folders,  List<MusicDlJob> jobs,  MusicDlInspection? inspection,  String? selectedFolder,  String? draftArtist,  String? draftAlbum,  String? draftFolder,  bool setAlbum,  String? error,  String? notice)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool loading,  bool submitting,  bool inspecting,  String url,  List<MusicFolder> folders,  List<MusicDlJob> jobs,  MusicDlInspection? inspection,  String? selectedFolder,  String? draftArtist,  String? draftAlbum,  String? draftFolder,  String? downloadKind,  bool setAlbum,  String? error,  String? notice)  $default,) {final _that = this;
 switch (_that) {
 case _MusicDlState():
-return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.folders,_that.jobs,_that.inspection,_that.selectedFolder,_that.draftArtist,_that.draftAlbum,_that.draftFolder,_that.setAlbum,_that.error,_that.notice);case _:
+return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.folders,_that.jobs,_that.inspection,_that.selectedFolder,_that.draftArtist,_that.draftAlbum,_that.draftFolder,_that.downloadKind,_that.setAlbum,_that.error,_that.notice);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1134,10 +1207,10 @@ return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool loading,  bool submitting,  bool inspecting,  String url,  List<MusicFolder> folders,  List<MusicDlJob> jobs,  MusicDlInspection? inspection,  String? selectedFolder,  String? draftArtist,  String? draftAlbum,  String? draftFolder,  bool setAlbum,  String? error,  String? notice)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool loading,  bool submitting,  bool inspecting,  String url,  List<MusicFolder> folders,  List<MusicDlJob> jobs,  MusicDlInspection? inspection,  String? selectedFolder,  String? draftArtist,  String? draftAlbum,  String? draftFolder,  String? downloadKind,  bool setAlbum,  String? error,  String? notice)?  $default,) {final _that = this;
 switch (_that) {
 case _MusicDlState() when $default != null:
-return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.folders,_that.jobs,_that.inspection,_that.selectedFolder,_that.draftArtist,_that.draftAlbum,_that.draftFolder,_that.setAlbum,_that.error,_that.notice);case _:
+return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.folders,_that.jobs,_that.inspection,_that.selectedFolder,_that.draftArtist,_that.draftAlbum,_that.draftFolder,_that.downloadKind,_that.setAlbum,_that.error,_that.notice);case _:
   return null;
 
 }
@@ -1149,7 +1222,7 @@ return $default(_that.loading,_that.submitting,_that.inspecting,_that.url,_that.
 
 
 class _MusicDlState extends MusicDlState {
-  const _MusicDlState({this.loading = true, this.submitting = false, this.inspecting = false, this.url = '', final  List<MusicFolder> folders = const [], final  List<MusicDlJob> jobs = const [], this.inspection, this.selectedFolder, this.draftArtist, this.draftAlbum, this.draftFolder, this.setAlbum = true, this.error, this.notice}): _folders = folders,_jobs = jobs,super._();
+  const _MusicDlState({this.loading = true, this.submitting = false, this.inspecting = false, this.url = '', final  List<MusicFolder> folders = const [], final  List<MusicDlJob> jobs = const [], this.inspection, this.selectedFolder, this.draftArtist, this.draftAlbum, this.draftFolder, this.downloadKind, this.setAlbum = true, this.error, this.notice}): _folders = folders,_jobs = jobs,super._();
   
 
 @override@JsonKey() final  bool loading;
@@ -1175,6 +1248,7 @@ class _MusicDlState extends MusicDlState {
 @override final  String? draftArtist;
 @override final  String? draftAlbum;
 @override final  String? draftFolder;
+@override final  String? downloadKind;
 @override@JsonKey() final  bool setAlbum;
 @override final  String? error;
 @override final  String? notice;
@@ -1189,16 +1263,16 @@ _$MusicDlStateCopyWith<_MusicDlState> get copyWith => __$MusicDlStateCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MusicDlState&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.inspecting, inspecting) || other.inspecting == inspecting)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other._folders, _folders)&&const DeepCollectionEquality().equals(other._jobs, _jobs)&&(identical(other.inspection, inspection) || other.inspection == inspection)&&(identical(other.selectedFolder, selectedFolder) || other.selectedFolder == selectedFolder)&&(identical(other.draftArtist, draftArtist) || other.draftArtist == draftArtist)&&(identical(other.draftAlbum, draftAlbum) || other.draftAlbum == draftAlbum)&&(identical(other.draftFolder, draftFolder) || other.draftFolder == draftFolder)&&(identical(other.setAlbum, setAlbum) || other.setAlbum == setAlbum)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _MusicDlState&&(identical(other.loading, loading) || other.loading == loading)&&(identical(other.submitting, submitting) || other.submitting == submitting)&&(identical(other.inspecting, inspecting) || other.inspecting == inspecting)&&(identical(other.url, url) || other.url == url)&&const DeepCollectionEquality().equals(other._folders, _folders)&&const DeepCollectionEquality().equals(other._jobs, _jobs)&&(identical(other.inspection, inspection) || other.inspection == inspection)&&(identical(other.selectedFolder, selectedFolder) || other.selectedFolder == selectedFolder)&&(identical(other.draftArtist, draftArtist) || other.draftArtist == draftArtist)&&(identical(other.draftAlbum, draftAlbum) || other.draftAlbum == draftAlbum)&&(identical(other.draftFolder, draftFolder) || other.draftFolder == draftFolder)&&(identical(other.downloadKind, downloadKind) || other.downloadKind == downloadKind)&&(identical(other.setAlbum, setAlbum) || other.setAlbum == setAlbum)&&(identical(other.error, error) || other.error == error)&&(identical(other.notice, notice) || other.notice == notice));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,loading,submitting,inspecting,url,const DeepCollectionEquality().hash(_folders),const DeepCollectionEquality().hash(_jobs),inspection,selectedFolder,draftArtist,draftAlbum,draftFolder,setAlbum,error,notice);
+int get hashCode => Object.hash(runtimeType,loading,submitting,inspecting,url,const DeepCollectionEquality().hash(_folders),const DeepCollectionEquality().hash(_jobs),inspection,selectedFolder,draftArtist,draftAlbum,draftFolder,downloadKind,setAlbum,error,notice);
 
 @override
 String toString() {
-  return 'MusicDlState(loading: $loading, submitting: $submitting, inspecting: $inspecting, url: $url, folders: $folders, jobs: $jobs, inspection: $inspection, selectedFolder: $selectedFolder, draftArtist: $draftArtist, draftAlbum: $draftAlbum, draftFolder: $draftFolder, setAlbum: $setAlbum, error: $error, notice: $notice)';
+  return 'MusicDlState(loading: $loading, submitting: $submitting, inspecting: $inspecting, url: $url, folders: $folders, jobs: $jobs, inspection: $inspection, selectedFolder: $selectedFolder, draftArtist: $draftArtist, draftAlbum: $draftAlbum, draftFolder: $draftFolder, downloadKind: $downloadKind, setAlbum: $setAlbum, error: $error, notice: $notice)';
 }
 
 
@@ -1209,7 +1283,7 @@ abstract mixin class _$MusicDlStateCopyWith<$Res> implements $MusicDlStateCopyWi
   factory _$MusicDlStateCopyWith(_MusicDlState value, $Res Function(_MusicDlState) _then) = __$MusicDlStateCopyWithImpl;
 @override @useResult
 $Res call({
- bool loading, bool submitting, bool inspecting, String url, List<MusicFolder> folders, List<MusicDlJob> jobs, MusicDlInspection? inspection, String? selectedFolder, String? draftArtist, String? draftAlbum, String? draftFolder, bool setAlbum, String? error, String? notice
+ bool loading, bool submitting, bool inspecting, String url, List<MusicFolder> folders, List<MusicDlJob> jobs, MusicDlInspection? inspection, String? selectedFolder, String? draftArtist, String? draftAlbum, String? draftFolder, String? downloadKind, bool setAlbum, String? error, String? notice
 });
 
 
@@ -1226,7 +1300,7 @@ class __$MusicDlStateCopyWithImpl<$Res>
 
 /// Create a copy of MusicDlState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? loading = null,Object? submitting = null,Object? inspecting = null,Object? url = null,Object? folders = null,Object? jobs = null,Object? inspection = freezed,Object? selectedFolder = freezed,Object? draftArtist = freezed,Object? draftAlbum = freezed,Object? draftFolder = freezed,Object? setAlbum = null,Object? error = freezed,Object? notice = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? loading = null,Object? submitting = null,Object? inspecting = null,Object? url = null,Object? folders = null,Object? jobs = null,Object? inspection = freezed,Object? selectedFolder = freezed,Object? draftArtist = freezed,Object? draftAlbum = freezed,Object? draftFolder = freezed,Object? downloadKind = freezed,Object? setAlbum = null,Object? error = freezed,Object? notice = freezed,}) {
   return _then(_MusicDlState(
 loading: null == loading ? _self.loading : loading // ignore: cast_nullable_to_non_nullable
 as bool,submitting: null == submitting ? _self.submitting : submitting // ignore: cast_nullable_to_non_nullable
@@ -1239,6 +1313,7 @@ as MusicDlInspection?,selectedFolder: freezed == selectedFolder ? _self.selected
 as String?,draftArtist: freezed == draftArtist ? _self.draftArtist : draftArtist // ignore: cast_nullable_to_non_nullable
 as String?,draftAlbum: freezed == draftAlbum ? _self.draftAlbum : draftAlbum // ignore: cast_nullable_to_non_nullable
 as String?,draftFolder: freezed == draftFolder ? _self.draftFolder : draftFolder // ignore: cast_nullable_to_non_nullable
+as String?,downloadKind: freezed == downloadKind ? _self.downloadKind : downloadKind // ignore: cast_nullable_to_non_nullable
 as String?,setAlbum: null == setAlbum ? _self.setAlbum : setAlbum // ignore: cast_nullable_to_non_nullable
 as bool,error: freezed == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as String?,notice: freezed == notice ? _self.notice : notice // ignore: cast_nullable_to_non_nullable

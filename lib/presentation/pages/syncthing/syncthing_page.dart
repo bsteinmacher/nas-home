@@ -38,12 +38,14 @@ class _SyncthingViewState extends State<_SyncthingView> {
   final TextEditingController _urlController = TextEditingController();
   final TextEditingController _artistController = TextEditingController();
   final TextEditingController _albumController = TextEditingController();
+  final TextEditingController _folderController = TextEditingController();
 
   @override
   void dispose() {
     _urlController.dispose();
     _artistController.dispose();
     _albumController.dispose();
+    _folderController.dispose();
     super.dispose();
   }
 
@@ -58,8 +60,10 @@ class _SyncthingViewState extends State<_SyncthingView> {
   void _syncDrafts(MusicDlState state) {
     final artist = state.draftArtist ?? '';
     final album = state.draftAlbum ?? '';
+    final folder = state.draftFolder ?? '';
     if (_artistController.text != artist) _artistController.text = artist;
     if (_albumController.text != album) _albumController.text = album;
+    if (_folderController.text != folder) _folderController.text = folder;
   }
 
   @override
@@ -72,7 +76,8 @@ class _SyncthingViewState extends State<_SyncthingView> {
         listenWhen:
             (previous, current) =>
                 previous.draftArtist != current.draftArtist ||
-                previous.draftAlbum != current.draftAlbum,
+                previous.draftAlbum != current.draftAlbum ||
+                previous.draftFolder != current.draftFolder,
         listener: (context, state) => _syncDrafts(state),
         child: BlocConsumer<MusicDlBloc, MusicDlState>(
           listenWhen:
@@ -98,7 +103,8 @@ class _SyncthingViewState extends State<_SyncthingView> {
             if (state.loading && state.folders.isEmpty) {
               return const Center(child: CircularProgressIndicator());
             }
-            final kind = state.inspection?.kind;
+            final detected = state.inspection?.kind;
+            final mode = state.downloadKind ?? detected;
             return ListView(
               padding: const EdgeInsets.all(AppSpacing.md),
               children: [
@@ -136,17 +142,23 @@ class _SyncthingViewState extends State<_SyncthingView> {
                     ],
                   ),
                 ],
-                if (kind == 'album') ...[
+                if (detected == 'album' || detected == 'playlist') ...[
                   const SizedBox(height: AppSpacing.md),
-                  _AlbumCard(
-                    inspection: state.inspection!,
-                    artistController: _artistController,
-                    albumController: _albumController,
-                  ),
-                ] else if (kind == 'playlist') ...[
+                  _KindSelector(mode: mode ?? 'playlist'),
                   const SizedBox(height: AppSpacing.md),
-                  _DetectedPlaylistCard(inspection: state.inspection!),
-                ] else if (kind == 'video') ...[
+                  if (mode == 'album')
+                    _AlbumCard(
+                      inspection: state.inspection!,
+                      artistController: _artistController,
+                      albumController: _albumController,
+                    )
+                  else
+                    _DetectedPlaylistCard(
+                      inspection: state.inspection!,
+                      folderController: _folderController,
+                      folder: state.draftFolder ?? '',
+                    ),
+                ] else if (detected == 'video') ...[
                   const SizedBox(height: AppSpacing.md),
                   if ((state.inspection?.title ?? '').trim().isNotEmpty)
                     Text(
@@ -245,14 +257,48 @@ class _AlbumCard extends StatelessWidget {
   }
 }
 
-class _DetectedPlaylistCard extends StatelessWidget {
-  final MusicDlInspection inspection;
+class _KindSelector extends StatelessWidget {
+  final String mode;
 
-  const _DetectedPlaylistCard({required this.inspection});
+  const _KindSelector({required this.mode});
 
   @override
   Widget build(BuildContext context) {
-    final title = (inspection.title ?? '').trim();
+    final bloc = context.read<MusicDlBloc>();
+    return Row(
+      children: [
+        TuiDialogButton(
+          label: 'Álbum',
+          isPrimary: mode == 'album',
+          color: mode == 'album' ? AppColors.syncthing : null,
+          onPressed: () => bloc.add(const MusicDlKindChanged('album')),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        TuiDialogButton(
+          label: 'Playlist',
+          isPrimary: mode == 'playlist',
+          color: mode == 'playlist' ? AppColors.syncthing : null,
+          onPressed: () => bloc.add(const MusicDlKindChanged('playlist')),
+        ),
+      ],
+    );
+  }
+}
+
+class _DetectedPlaylistCard extends StatelessWidget {
+  final MusicDlInspection inspection;
+  final TextEditingController folderController;
+  final String folder;
+
+  const _DetectedPlaylistCard({
+    required this.inspection,
+    required this.folderController,
+    required this.folder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final name = folder.trim();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -260,13 +306,18 @@ class _DetectedPlaylistCard extends StatelessWidget {
           '// PLAYLIST · ${inspection.trackCount ?? 0} FAIXAS',
           style: AppTypography.sectionHeader,
         ),
-        if (title.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          Text(title, style: AppTypography.cardTitle),
-        ],
+        const SizedBox(height: AppSpacing.sm),
+        TuiInputField(
+          label: 'Pasta',
+          controller: folderController,
+          onChanged:
+              (value) => context.read<MusicDlBloc>().add(
+                MusicDlDraftFolderChanged(value),
+              ),
+        ),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Cada faixa vai para music/Artista/Álbum',
+          'Vai para music/YouTube/$name · Album Artist: Various Artists',
           style: AppTypography.moduleSublabel,
         ),
       ],
