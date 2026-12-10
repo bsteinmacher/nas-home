@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:nas_home/domain/entities/nas_service.dart';
+import 'package:nas_home/domain/nas_request_exception.dart';
 import 'package:nas_home/domain/usecases/get_hardware_info.dart';
 import 'package:nas_home/domain/usecases/get_services_status.dart';
 import 'package:nas_home/presentation/blocs/nas_status_bloc.dart';
@@ -38,22 +41,24 @@ void main() {
         hostHeader: any(named: 'hostHeader'),
       ),
     ).thenAnswer((_) async => true);
-    when(() => repository.getHardwareInfo(any())).thenAnswer(
-      (_) async => testHardwareInfo,
-    );
     when(
-      () => repository.refreshServiceUpdateInfo(
-        any(),
-        any(),
-        any(),
-      ),
+      () => repository.getHardwareInfo(any()),
+    ).thenAnswer((_) async => testHardwareInfo);
+    when(
+      () => repository.refreshServiceUpdateInfo(any(), any(), any()),
     ).thenAnswer(
-      (_) async => serviceWithUpdate(localVersion: 'v2.0.0').copyWith(
-        updateAvailable: false,
-      ),
+      (_) async => serviceWithUpdate(
+        localVersion: 'v2.0.0',
+      ).copyWith(updateAvailable: false),
     );
+    when(() => repository.cancelInFlight()).thenAnswer((_) {});
     when(
-      () => repository.updateService(any(), any(), any()),
+      () => repository.updateService(
+        any(),
+        any(),
+        any(),
+        containerName: any(named: 'containerName'),
+      ),
     ).thenAnswer((_) async {});
   });
 
@@ -113,7 +118,12 @@ void main() {
         expect(bloc.state, isA<Loaded>());
         expect(missingTokenNotices.single.message, contains('token'));
         verifyNever(
-          () => repository.updateService(any(), any(), any()),
+          () => repository.updateService(
+            any(),
+            any(),
+            any(),
+            containerName: any(named: 'containerName'),
+          ),
         );
       },
     );
@@ -148,23 +158,23 @@ void main() {
       build: buildBloc,
       act: (bloc) => bloc.add(const UpdateServiceRequested('Jellyfin')),
       wait: const Duration(seconds: 6),
-      expect: () => [
-        isA<Updating>(),
-        isA<Loaded>(),
-      ],
+      expect: () => [isA<Updating>(), isA<Loaded>()],
       verify: (bloc) {
         verify(
-          () => repository.updateService(any(), any(), 'Jellyfin'),
-        ).called(1);
-        verify(
-          () => repository.refreshServiceUpdateInfo(
+          () => repository.updateService(
             any(),
             any(),
-            any(),
+            'Jellyfin',
+            containerName: 'jellyfin',
           ),
         ).called(1);
+        verify(
+          () => repository.refreshServiceUpdateInfo(any(), any(), any()),
+        ).called(1);
         final loaded = bloc.state as Loaded;
-        final jellyfin = loaded.services.firstWhere((s) => s.name == 'Jellyfin');
+        final jellyfin = loaded.services.firstWhere(
+          (s) => s.name == 'Jellyfin',
+        );
         expect(jellyfin.localVersion, 'v2.0.0');
         expect(jellyfin.updateAvailable, isFalse);
       },
@@ -182,14 +192,16 @@ void main() {
       setUp: () {
         failureNotices.clear();
         when(
-          () => repository.updateService(any(), any(), any()),
+          () => repository.updateService(
+            any(),
+            any(),
+            any(),
+            containerName: any(named: 'containerName'),
+          ),
         ).thenThrow(Exception('registry down'));
       },
       act: (bloc) => bloc.add(const UpdateServiceRequested('Jellyfin')),
-      expect: () => [
-        isA<Updating>(),
-        isA<Loaded>(),
-      ],
+      expect: () => [isA<Updating>(), isA<Loaded>()],
       verify: (bloc) {
         expect(bloc.state, isA<Loaded>());
         expect(failureNotices.single.message, contains('Falha ao atualizar'));
@@ -199,13 +211,11 @@ void main() {
     final batchNotices = <NasNotice>[];
     blocTest<NasStatusBloc, NasStatusState>(
       'update all atualiza os pendentes em sequencia e termina Loaded',
-      seed: () => Loaded(
-        [
-          serviceWithUpdate(name: 'Jellyfin'),
-          serviceWithUpdate(name: 'Radarr', containerName: 'radarr'),
-        ],
-        testHardwareInfo,
-      ),
+      seed:
+          () => Loaded([
+            serviceWithUpdate(name: 'Jellyfin'),
+            serviceWithUpdate(name: 'Radarr', containerName: 'radarr'),
+          ], testHardwareInfo),
       build: () {
         final bloc = buildBloc();
         bloc.notices.listen(batchNotices.add);
@@ -225,24 +235,47 @@ void main() {
       },
       act: (bloc) => bloc.add(const UpdateAllRequested()),
       wait: const Duration(seconds: 12),
-      expect: () => [
-        isA<Updating>().having((state) => state.serviceName, 'name', 'Jellyfin'),
-        isA<Updating>().having((state) => state.serviceName, 'name', 'Radarr'),
-        isA<Loaded>(),
-      ],
-      verify: (bloc) {
-        verify(() => repository.updateService(any(), any(), 'Jellyfin')).called(1);
-        verify(() => repository.updateService(any(), any(), 'Radarr')).called(1);
-        final loaded = bloc.state as Loaded;
-        expect(loaded.services.every((service) => !service.updateAvailable), isTrue);
-        expect(
-          batchNotices.map((notice) => notice.message),
-          [
-            'Atualizando JELLYFIN.',
-            'Atualizando RADARR.',
-            '2 serviços atualizados.',
+      expect:
+          () => [
+            isA<Updating>().having(
+              (state) => state.serviceName,
+              'name',
+              'Jellyfin',
+            ),
+            isA<Updating>().having(
+              (state) => state.serviceName,
+              'name',
+              'Radarr',
+            ),
+            isA<Loaded>(),
           ],
+      verify: (bloc) {
+        verify(
+          () => repository.updateService(
+            any(),
+            any(),
+            'Jellyfin',
+            containerName: 'jellyfin',
+          ),
+        ).called(1);
+        verify(
+          () => repository.updateService(
+            any(),
+            any(),
+            'Radarr',
+            containerName: 'radarr',
+          ),
+        ).called(1);
+        final loaded = bloc.state as Loaded;
+        expect(
+          loaded.services.every((service) => !service.updateAvailable),
+          isTrue,
         );
+        expect(batchNotices.map((notice) => notice.message), [
+          'Atualizando JELLYFIN.',
+          'Atualizando RADARR.',
+          '2 serviços atualizados.',
+        ]);
         expect(batchNotices[0].kind, NasNoticeKind.info);
         expect(batchNotices.last.kind, NasNoticeKind.success);
       },
@@ -255,7 +288,106 @@ void main() {
       expect: () => [],
       verify: (bloc) {
         verifyNever(
-          () => repository.updateService(any(), any(), any()),
+          () => repository.updateService(
+            any(),
+            any(),
+            any(),
+            containerName: any(named: 'containerName'),
+          ),
+        );
+      },
+    );
+
+    final offlineNotices = <NasNotice>[];
+    blocTest<NasStatusBloc, NasStatusState>(
+      'update all para na primeira queda de conexão',
+      seed:
+          () => Loaded([
+            serviceWithUpdate(name: 'Jellyfin'),
+            serviceWithUpdate(name: 'Radarr', containerName: 'radarr'),
+          ], testHardwareInfo),
+      build: () {
+        final bloc = buildBloc();
+        bloc.notices.listen(offlineNotices.add);
+        return bloc;
+      },
+      setUp: () {
+        offlineNotices.clear();
+        when(
+          () => repository.updateService(
+            any(),
+            any(),
+            any(),
+            containerName: any(named: 'containerName'),
+          ),
+        ).thenThrow(const NasRequestException.offline());
+      },
+      act: (bloc) => bloc.add(const UpdateAllRequested()),
+      expect:
+          () => [
+            isA<Updating>().having(
+              (state) => state.serviceName,
+              'name',
+              'Jellyfin',
+            ),
+            isA<Loaded>(),
+          ],
+      verify: (bloc) {
+        verify(
+          () => repository.updateService(
+            any(),
+            any(),
+            'Jellyfin',
+            containerName: 'jellyfin',
+          ),
+        ).called(1);
+        verifyNever(
+          () => repository.updateService(
+            any(),
+            any(),
+            'Radarr',
+            containerName: any(named: 'containerName'),
+          ),
+        );
+        expect(bloc.state, isA<Loaded>());
+        expect(offlineNotices.map((notice) => notice.message), [
+          'Atualizando JELLYFIN.',
+          'Sem conexão com o NAS. Atualização interrompida.',
+        ]);
+      },
+    );
+
+    blocTest<NasStatusBloc, NasStatusState>(
+      'refresh durante update cancela a espera e termina Loaded',
+      seed: () => Loaded([serviceWithUpdate()], testHardwareInfo),
+      build: buildBloc,
+      setUp: () {
+        final hang = Completer<void>();
+        when(() => repository.cancelInFlight()).thenAnswer((_) {
+          if (!hang.isCompleted) {
+            hang.completeError(const NasRequestException.cancelled());
+          }
+        });
+        when(
+          () => repository.updateService(
+            any(),
+            any(),
+            any(),
+            containerName: any(named: 'containerName'),
+          ),
+        ).thenAnswer((_) => hang.future);
+      },
+      act: (bloc) async {
+        bloc.add(const UpdateServiceRequested('Jellyfin'));
+        await bloc.stream.firstWhere((state) => state is Updating);
+        bloc.add(const RefreshRequested());
+      },
+      expect: () => [isA<Updating>(), isA<Loaded>(), isA<Loaded>()],
+      verify: (bloc) {
+        verify(() => repository.cancelInFlight()).called(1);
+        expect(bloc.state, isA<Loaded>());
+        verifyNever(
+          () => repository.refreshServiceUpdateInfo(any(), any(), any()),
         );
       },
     );
@@ -267,17 +399,10 @@ void main() {
       seed: () => Loaded([serviceWithUpdate()], testHardwareInfo),
       build: buildBloc,
       act: (bloc) => bloc.add(const CheckServiceUpdateRequested('Jellyfin')),
-      expect: () => [
-        isA<CheckingUpdate>(),
-        isA<Loaded>(),
-      ],
+      expect: () => [isA<CheckingUpdate>(), isA<Loaded>()],
       verify: (bloc) {
         verify(
-          () => repository.refreshServiceUpdateInfo(
-            any(),
-            any(),
-            any(),
-          ),
+          () => repository.refreshServiceUpdateInfo(any(), any(), any()),
         ).called(1);
       },
     );
@@ -293,11 +418,7 @@ void main() {
       expect: () => [],
       verify: (bloc) {
         verifyNever(
-          () => repository.refreshServiceUpdateInfo(
-            any(),
-            any(),
-            any(),
-          ),
+          () => repository.refreshServiceUpdateInfo(any(), any(), any()),
         );
       },
     );

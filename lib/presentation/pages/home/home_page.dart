@@ -41,9 +41,10 @@ class HomeView extends StatelessWidget {
             Expanded(
               child: ShaderMask(
                 blendMode: BlendMode.srcIn,
-                shaderCallback: (bounds) => AppColors.terminalGradient.createShader(
-                  Rect.fromLTWH(0, 0, bounds.width, bounds.height),
-                ),
+                shaderCallback:
+                    (bounds) => AppColors.terminalGradient.createShader(
+                      Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                    ),
                 child: Text(
                   'NAS_MONITOR_v1.0',
                   maxLines: 1,
@@ -58,7 +59,9 @@ class HomeView extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Atualizar painel',
-            onPressed: () => context.read<NasStatusBloc>().add(const RefreshRequested()),
+            onPressed:
+                () =>
+                    context.read<NasStatusBloc>().add(const RefreshRequested()),
           ),
           IconButton(
             icon: const Icon(Icons.settings, color: AppColors.terminalGreen),
@@ -77,39 +80,54 @@ class HomeView extends StatelessWidget {
       body: RefreshIndicator(
         onRefresh: () async {
           final bloc = context.read<NasStatusBloc>();
+          final done = bloc.refreshes.first.timeout(
+            const Duration(seconds: 25),
+          );
           bloc.add(const RefreshRequested());
-          await bloc.stream.firstWhere((state) => state is! Loading);
+          await done;
         },
         backgroundColor: AppColors.surface,
         child: BlocBuilder<NasStatusBloc, NasStatusState>(
           builder: (context, state) {
             return state.when(
-              initial: () => _buildScrollableContent(
-                Center(child: Text('Iniciando…', style: AppTypography.body)),
-              ),
-              loading: () => _buildScrollableContent(
-                const Center(child: BrailleSpinner(fontSize: 24)),
-              ),
-              error: (message) => _buildScrollableContent(
-                ErrorStateWidget(
-                  message: message,
-                  onRetry: () => context.read<NasStatusBloc>().add(const RefreshRequested()),
-                ),
-              ),
-              loaded: (services, hardwareInfo) => _buildDashboard(context, services, hardwareInfo),
-              checkingUpdate: (_, services, hardwareInfo) =>
-                  _buildDashboard(context, services, hardwareInfo),
-              updating: (serviceName, services, hardwareInfo) => Stack(
-                children: [
-                  _buildDashboard(context, services, hardwareInfo),
-                  Positioned(
-                    left: AppSpacing.md,
-                    right: AppSpacing.md,
-                    bottom: AppSpacing.md,
-                    child: _UpdatingBanner(serviceName: serviceName),
+              initial:
+                  () => _buildScrollableContent(
+                    Center(
+                      child: Text('Iniciando…', style: AppTypography.body),
+                    ),
                   ),
-                ],
-              ),
+              loading:
+                  () => _buildScrollableContent(
+                    const Center(child: BrailleSpinner(fontSize: 24)),
+                  ),
+              error:
+                  (message) => _buildScrollableContent(
+                    ErrorStateWidget(
+                      message: message,
+                      onRetry:
+                          () => context.read<NasStatusBloc>().add(
+                            const RefreshRequested(),
+                          ),
+                    ),
+                  ),
+              loaded:
+                  (services, hardwareInfo) =>
+                      _buildDashboard(context, services, hardwareInfo),
+              checkingUpdate:
+                  (_, services, hardwareInfo) =>
+                      _buildDashboard(context, services, hardwareInfo),
+              updating:
+                  (serviceName, services, hardwareInfo) => Stack(
+                    children: [
+                      _buildDashboard(context, services, hardwareInfo),
+                      Positioned(
+                        left: AppSpacing.md,
+                        right: AppSpacing.md,
+                        bottom: AppSpacing.md,
+                        child: _UpdatingBanner(serviceName: serviceName),
+                      ),
+                    ],
+                  ),
             );
           },
         ),
@@ -189,7 +207,9 @@ class _UpdatingBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 'Atualizando ${serviceName.toUpperCase()}',
-                style: AppTypography.label.copyWith(color: AppColors.terminalGreen),
+                style: AppTypography.label.copyWith(
+                  color: AppColors.terminalGreen,
+                ),
               ),
             ),
           ],
