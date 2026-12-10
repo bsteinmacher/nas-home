@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../domain/entities/nas_service.dart';
 import '../../domain/entities/hardware_info.dart';
+import '../../domain/nas_request_exception.dart';
 import '../../domain/repositories/nas_repository.dart';
 import '../datasources/registry_datasource.dart';
 
@@ -12,32 +13,134 @@ class NasRepositoryImpl implements NasRepository {
   NasRepositoryImpl(this.dio, this.registryDataSource);
 
   @override
+  void cancelInFlight() => registryDataSource.cancelInFlight();
+
+  Future<T> _registry<T>(Future<T> Function() request) async {
+    try {
+      return await request();
+    } on DioException catch (error) {
+      if (CancelToken.isCancel(error)) {
+        throw const NasRequestException.cancelled();
+      }
+      if (_isOffline(error)) throw const NasRequestException.offline();
+      rethrow;
+    }
+  }
+
+  bool _isOffline(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.connectionError:
+        return true;
+      default:
+        final text = '${error.message} ${error.error}'.toLowerCase();
+        return text.contains('connection abort') ||
+            text.contains('connection errored') ||
+            text.contains('errno = 103');
+    }
+  }
+
+  @override
   Future<List<NasService>> getServices() async {
     return _getBaseServices();
   }
 
   List<NasService> _getBaseServices() {
     return [
-      const NasService(name: 'Nginx Proxy Manager', port: '81', description: 'Proxy & SSL Manager'),
-      const NasService(name: 'AdGuard Home', port: '8085', description: 'DNS Sinkhole'),
-      const NasService(name: 'Vaultwarden', port: '80', description: 'Passwords'),
-      const NasService(name: 'Jellyfin', port: '8096', description: 'Media Server'),
-      const NasService(name: 'Seerr', port: '5055', description: 'Media Requests'),
-      const NasService(name: 'Navidrome', port: '4533', description: 'Music Server'),
-      const NasService(name: 'Lidarr', port: '8686', description: 'Music Automation'),
-      const NasService(name: 'qBittorrent', port: '8080', description: 'Torrent Client'),
-      const NasService(name: 'Radarr', port: '7878', description: 'Movies Automation'),
-      const NasService(name: 'Sonarr', port: '8989', description: 'TV Shows Automation'),
-      const NasService(name: 'Prowlarr', port: '9696', description: 'Indexer Manager'),
+      const NasService(
+        name: 'Nginx Proxy Manager',
+        port: '81',
+        description: 'Proxy & SSL Manager',
+      ),
+      const NasService(
+        name: 'AdGuard Home',
+        port: '8085',
+        description: 'DNS Sinkhole',
+      ),
+      const NasService(
+        name: 'Vaultwarden',
+        port: '80',
+        description: 'Passwords',
+      ),
+      const NasService(
+        name: 'Jellyfin',
+        port: '8096',
+        description: 'Media Server',
+      ),
+      const NasService(
+        name: 'Seerr',
+        port: '5055',
+        description: 'Media Requests',
+      ),
+      const NasService(
+        name: 'Navidrome',
+        port: '4533',
+        description: 'Music Server',
+      ),
+      const NasService(
+        name: 'Lidarr',
+        port: '8686',
+        description: 'Music Automation',
+      ),
+      const NasService(
+        name: 'qBittorrent',
+        port: '8080',
+        description: 'Torrent Client',
+      ),
+      const NasService(
+        name: 'Radarr',
+        port: '7878',
+        description: 'Movies Automation',
+      ),
+      const NasService(
+        name: 'Sonarr',
+        port: '8989',
+        description: 'TV Shows Automation',
+      ),
+      const NasService(
+        name: 'Prowlarr',
+        port: '9696',
+        description: 'Indexer Manager',
+      ),
       const NasService(name: 'Bazarr', port: '6767', description: 'Subtitles'),
       const NasService(name: 'Tdarr', port: '8265', description: 'Transcoding'),
-      const NasService(name: 'Immich', port: '2283', description: 'Photos & Videos'),
-      const NasService(name: 'Forgejo', port: '3001', description: 'Self-hosted Git'),
-      const NasService(name: 'Syncthing', port: '8384', description: 'P2P File Sync'),
-      const NasService(name: 'Autobrr', port: '7474', description: 'Download Automation'),
-      const NasService(name: 'FlareSolverr', port: '8191', description: 'Proxy Solver'),
-      const NasService(name: 'Headscale', port: '8088', description: 'VPN Control Plane'),
-      const NasService(name: 'Nas Registry', port: '8000', description: 'API Discovery Service'),
+      const NasService(
+        name: 'Immich',
+        port: '2283',
+        description: 'Photos & Videos',
+      ),
+      const NasService(
+        name: 'Forgejo',
+        port: '3001',
+        description: 'Self-hosted Git',
+      ),
+      const NasService(
+        name: 'Syncthing',
+        port: '8384',
+        description: 'P2P File Sync',
+      ),
+      const NasService(
+        name: 'Autobrr',
+        port: '7474',
+        description: 'Download Automation',
+      ),
+      const NasService(
+        name: 'FlareSolverr',
+        port: '8191',
+        description: 'Proxy Solver',
+      ),
+      const NasService(
+        name: 'Headscale',
+        port: '8088',
+        description: 'VPN Control Plane',
+      ),
+      const NasService(
+        name: 'Nas Registry',
+        port: '8000',
+        description: 'API Discovery Service',
+      ),
       const NasService(
         name: 'Nextcloud',
         port: '',
@@ -48,14 +151,26 @@ class NasRepositoryImpl implements NasRepository {
   }
 
   @override
-  Future<List<NasService>> getServicesWithUpdates(String baseUrl, String token, {bool force = false}) async {
+  Future<List<NasService>> getServicesWithUpdates(
+    String baseUrl,
+    String token, {
+    bool force = false,
+  }) async {
     final services = _getBaseServices();
     final normalizedUrl = _normalizeUrl(baseUrl);
     try {
-      final updates = await registryDataSource.getUpdates(normalizedUrl, token, force: force);
-      debugPrint('DEBUG: [REGISTRY] Received ${updates.length} containers from backend');
+      final updates = await registryDataSource.getUpdates(
+        normalizedUrl,
+        token,
+        force: force,
+      );
+      debugPrint(
+        'DEBUG: [REGISTRY] Received ${updates.length} containers from backend',
+      );
 
-      return services.map((service) => _applyUpdateInfo(service, updates)).toList();
+      return services
+          .map((service) => _applyUpdateInfo(service, updates))
+          .toList();
     } catch (e) {
       debugPrint('Error getting services with updates: $e');
       return services;
@@ -63,29 +178,51 @@ class NasRepositoryImpl implements NasRepository {
   }
 
   @override
-  Future<NasService> refreshServiceUpdateInfo(String baseUrl, String token, NasService service) async {
+  Future<NasService> refreshServiceUpdateInfo(
+    String baseUrl,
+    String token,
+    NasService service,
+  ) async {
     final normalizedUrl = _normalizeUrl(baseUrl);
-    final targetContainer = service.containerName ??
-        service.name.toLowerCase().replaceAll(' ', '').replaceAll('-', '').replaceAll('_', '');
+    final targetContainer =
+        service.containerName ??
+        service.name
+            .toLowerCase()
+            .replaceAll(' ', '')
+            .replaceAll('-', '')
+            .replaceAll('_', '');
 
-    debugPrint('TIMING: [REGISTRY] refresh single service=${service.name} container=$targetContainer');
-    final updates = await registryDataSource.getUpdates(
-      normalizedUrl,
-      token,
-      container: targetContainer,
+    debugPrint(
+      'TIMING: [REGISTRY] refresh single service=${service.name} container=$targetContainer',
+    );
+    final updates = await _registry(
+      () => registryDataSource.getUpdates(
+        normalizedUrl,
+        token,
+        container: targetContainer,
+      ),
     );
     return _applyUpdateInfo(service, updates);
   }
 
-  NasService _applyUpdateInfo(NasService service, Map<String, dynamic> updates) {
-    final cleanServiceName =
-        service.name.toLowerCase().replaceAll(' ', '').replaceAll('-', '').replaceAll('_', '');
+  NasService _applyUpdateInfo(
+    NasService service,
+    Map<String, dynamic> updates,
+  ) {
+    final cleanServiceName = service.name
+        .toLowerCase()
+        .replaceAll(' ', '')
+        .replaceAll('-', '')
+        .replaceAll('_', '');
 
     Map<String, dynamic>? updateInfo;
     String? matchedContainer;
 
     for (var entry in updates.entries) {
-      final containerName = entry.key.toLowerCase().replaceAll('-', '').replaceAll('_', '');
+      final containerName = entry.key
+          .toLowerCase()
+          .replaceAll('-', '')
+          .replaceAll('_', '');
 
       if (containerName == cleanServiceName ||
           containerName.contains(cleanServiceName) ||
@@ -99,7 +236,9 @@ class NasRepositoryImpl implements NasRepository {
     if (updateInfo != null && updateInfo.isNotEmpty) {
       final available = updateInfo['update_available'] == true;
       if (available) {
-        debugPrint('DEBUG: [UPDATE_AVAIL] Service "${service.name}" -> Container "$matchedContainer"');
+        debugPrint(
+          'DEBUG: [UPDATE_AVAIL] Service "${service.name}" -> Container "$matchedContainer"',
+        );
       }
 
       return service.copyWith(
@@ -116,31 +255,50 @@ class NasRepositoryImpl implements NasRepository {
   }
 
   @override
-  Future<void> updateService(String baseUrl, String token, String serviceName) async {
-    // Tenta encontrar o serviço na lista atual para pegar o containerName real
-    final services = await getServicesWithUpdates(baseUrl, token, force: false);
-    final service = services.firstWhere(
-      (s) => s.name == serviceName,
-      orElse: () => NasService(name: serviceName, port: '', description: ''),
-    );
-
-    final targetContainer = service.containerName ?? serviceName.toLowerCase().replaceAll(' ', '').replaceAll('-', '').replaceAll('_', '');
+  Future<void> updateService(
+    String baseUrl,
+    String token,
+    String serviceName, {
+    String? containerName,
+  }) async {
+    final targetContainer =
+        containerName ??
+        serviceName
+            .toLowerCase()
+            .replaceAll(' ', '')
+            .replaceAll('-', '')
+            .replaceAll('_', '');
     final normalizedUrl = _normalizeUrl(baseUrl);
-    
-    debugPrint('DEBUG: [REPO] Initializing update for: $serviceName (Target Container: $targetContainer)');
-    await registryDataSource.updateService(normalizedUrl, token, targetContainer);
+
+    debugPrint(
+      'DEBUG: [REPO] Initializing update for: $serviceName (Target Container: $targetContainer)',
+    );
+    await _registry(
+      () => registryDataSource.updateService(
+        normalizedUrl,
+        token,
+        targetContainer,
+      ),
+    );
   }
 
   @override
-  Future<bool> checkServiceStatus(String baseUrl, String port, {String? hostHeader}) async {
+  Future<bool> checkServiceStatus(
+    String baseUrl,
+    String port, {
+    String? hostHeader,
+  }) async {
     final normalizedUrl = _normalizeUrl(baseUrl);
     try {
-      final response = await dio.get('$normalizedUrl:$port', options: Options(
-        validateStatus: (status) => true,
-        sendTimeout: const Duration(seconds: 2),
-        receiveTimeout: const Duration(seconds: 2),
-        headers: hostHeader != null ? {'Host': hostHeader} : null,
-      ));
+      final response = await dio.get(
+        '$normalizedUrl:$port',
+        options: Options(
+          validateStatus: (status) => true,
+          sendTimeout: const Duration(seconds: 2),
+          receiveTimeout: const Duration(seconds: 2),
+          headers: hostHeader != null ? {'Host': hostHeader} : null,
+        ),
+      );
       return response.statusCode != null && response.statusCode! < 500;
     } catch (e) {
       return false;
@@ -155,18 +313,21 @@ class NasRepositoryImpl implements NasRepository {
 
     try {
       debugPrint('TIMING: [HARDWARE] GET $apiUrl');
-      final response = await dio.get(apiUrl, options: Options(
-        sendTimeout: const Duration(seconds: 5),
-        receiveTimeout: const Duration(seconds: 5),
-      ));
+      final response = await dio.get(
+        apiUrl,
+        options: Options(
+          sendTimeout: const Duration(seconds: 5),
+          receiveTimeout: const Duration(seconds: 5),
+        ),
+      );
       sw.stop();
       debugPrint(
         'TIMING: [HARDWARE] status=${response.statusCode} in ${sw.elapsedMilliseconds}ms',
       );
-      
+
       if (response.statusCode == 200) {
         final data = response.data as Map<String, dynamic>;
-        
+
         final cpu = data['cpu'] as Map<String, dynamic>?;
         final mem = data['mem'] as Map<String, dynamic>?;
         final sys = data['system'] as Map<String, dynamic>?;
@@ -175,7 +336,7 @@ class NasRepositoryImpl implements NasRepository {
         final sensors = data['sensors'] as List<dynamic>? ?? [];
 
         final rootFs = fsList.firstWhere(
-          (f) => f['mnt_point'] == '/', 
+          (f) => f['mnt_point'] == '/',
           orElse: () => {'used': 0, 'size': 1},
         );
 

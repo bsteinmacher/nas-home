@@ -5,6 +5,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../domain/entities/nas_service.dart';
 import '../../domain/entities/hardware_info.dart';
+import '../../domain/nas_request_exception.dart';
 import '../../domain/usecases/get_services_status.dart';
 import '../../domain/usecases/get_hardware_info.dart';
 import '../../domain/repositories/nas_repository.dart';
@@ -20,7 +21,8 @@ abstract class NasStatusEvent with _$NasStatusEvent {
   const factory NasStatusEvent.checkUpdatesRequested() = CheckUpdatesRequested;
   const factory NasStatusEvent.checkServiceUpdateRequested(String serviceName) =
       CheckServiceUpdateRequested;
-  const factory NasStatusEvent.updateServiceRequested(String serviceName) = UpdateServiceRequested;
+  const factory NasStatusEvent.updateServiceRequested(String serviceName) =
+      UpdateServiceRequested;
   const factory NasStatusEvent.updateAllRequested() = UpdateAllRequested;
 }
 
@@ -39,11 +41,14 @@ class NasNotice {
 abstract class NasStatusState with _$NasStatusState {
   const factory NasStatusState.initial() = Initial;
   const factory NasStatusState.loading() = Loading;
-  const factory NasStatusState.loaded(List<NasService> services, HardwareInfo hardwareInfo) = Loaded;
+  const factory NasStatusState.loaded(
+    List<NasService> services,
+    HardwareInfo hardwareInfo,
+  ) = Loaded;
   const factory NasStatusState.updating(
-    String serviceName, 
-    List<NasService> services, 
-    HardwareInfo hardwareInfo
+    String serviceName,
+    List<NasService> services,
+    HardwareInfo hardwareInfo,
   ) = Updating;
   const factory NasStatusState.checkingUpdate(
     String serviceName,
@@ -59,10 +64,16 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
   final SharedPreferences sharedPreferences;
   final NasRepository nasRepository;
 
-  final StreamController<NasNotice> _notices = StreamController<NasNotice>.broadcast();
+  final StreamController<NasNotice> _notices =
+      StreamController<NasNotice>.broadcast();
+  final StreamController<void> _refreshes = StreamController<void>.broadcast();
+  Completer<void>? _pause;
 
   /// Transient failures that must not replace the dashboard.
   Stream<NasNotice> get notices => _notices.stream;
+
+  /// Fires when a panel refresh finishes, including when the data is unchanged.
+  Stream<void> get refreshes => _refreshes.stream;
 
   NasStatusBloc({
     required this.getServicesStatus,
@@ -84,8 +95,38 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
   }
 
   @override
+  void onEvent(NasStatusEvent event) {
+    if (event is RefreshRequested || event is CheckUpdatesRequested) {
+      _interruptInFlight();
+    }
+    super.onEvent(event);
+  }
+
+  void _interruptInFlight() {
+    nasRepository.cancelInFlight();
+    final pause = _pause;
+    if (pause != null && !pause.isCompleted) {
+      pause.complete();
+    }
+  }
+
+  Future<void> _pauseAfterUpdate() async {
+    final pause = Completer<void>();
+    _pause = pause;
+    try {
+      await pause.future.timeout(const Duration(seconds: 5));
+      throw const NasRequestException.cancelled();
+    } on TimeoutException {
+      if (!pause.isCompleted) pause.complete();
+    }
+  }
+
+  @override
   Future<void> close() {
     _notices.close();
+    _refreshes.close();
+    final pause = _pause;
+    if (pause != null && !pause.isCompleted) pause.complete();
     return super.close();
   }
 
@@ -130,13 +171,17 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
 
     final nasUrl = sharedPreferences.getString('nas_url');
     final registryToken = sharedPreferences.getString('registry_token');
-    if (nasUrl == null || nasUrl.isEmpty || registryToken == null || registryToken.isEmpty) {
+    if (nasUrl == null ||
+        nasUrl.isEmpty ||
+        registryToken == null ||
+        registryToken.isEmpty) {
       return;
     }
 
     final current = services.firstWhere(
       (s) => s.name.toLowerCase() == event.serviceName.toLowerCase(),
-      orElse: () => NasService(name: event.serviceName, port: '', description: ''),
+      orElse:
+          () => NasService(name: event.serviceName, port: '', description: ''),
     );
 
     emit(CheckingUpdate(event.serviceName, services, hardwareInfo));
@@ -149,9 +194,15 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
         registryToken,
         current,
       );
-      final newServices = services
-          .map((s) => s.name.toLowerCase() == event.serviceName.toLowerCase() ? updated : s)
-          .toList();
+      final newServices =
+          services
+              .map(
+                (s) =>
+                    s.name.toLowerCase() == event.serviceName.toLowerCase()
+                        ? updated
+                        : s,
+              )
+              .toList();
       sw.stop();
       print(
         'TIMING: [HOME] check single service done in ${sw.elapsedMilliseconds}ms '
@@ -180,7 +231,10 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
     final nasUrl = sharedPreferences.getString('nas_url');
     final registryToken = sharedPreferences.getString('registry_token');
 
-    if (nasUrl == null || nasUrl.isEmpty || registryToken == null || registryToken.isEmpty) {
+    if (nasUrl == null ||
+        nasUrl.isEmpty ||
+        registryToken == null ||
+        registryToken.isEmpty) {
       _notify('Configure o endereço e o token do NAS nas configurações.');
       return;
     }
@@ -193,7 +247,9 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
       registryToken: registryToken,
       emit: emit,
     );
-    emit(Loaded(next ?? currentState.services, currentState.hardwareInfo));
+    emit(
+      Loaded(next.services ?? currentState.services, currentState.hardwareInfo),
+    );
   }
 
   Future<void> _onUpdateAllRequested(
@@ -205,24 +261,25 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
 
     final nasUrl = sharedPreferences.getString('nas_url');
     final registryToken = sharedPreferences.getString('registry_token');
-    if (nasUrl == null || nasUrl.isEmpty || registryToken == null || registryToken.isEmpty) {
+    if (nasUrl == null ||
+        nasUrl.isEmpty ||
+        registryToken == null ||
+        registryToken.isEmpty) {
       _notify('Configure o endereço e o token do NAS nas configurações.');
       return;
     }
 
-    final pending = currentState.services
-        .where((service) => service.isDeployed && service.updateAvailable)
-        .map((service) => service.name)
-        .toList();
+    final pending =
+        currentState.services
+            .where((service) => service.isDeployed && service.updateAvailable)
+            .map((service) => service.name)
+            .toList();
     if (pending.isEmpty) return;
 
     var services = currentState.services;
     var updated = 0;
     for (final name in pending) {
-      _notify(
-        'Atualizando ${name.toUpperCase()}.',
-        kind: NasNoticeKind.info,
-      );
+      _notify('Atualizando ${name.toUpperCase()}.', kind: NasNoticeKind.info);
       final next = await _runUpdate(
         serviceName: name,
         services: services,
@@ -231,9 +288,13 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
         registryToken: registryToken,
         emit: emit,
       );
-      if (next != null) {
-        services = next;
+      if (next.services != null) {
+        services = next.services!;
         updated++;
+      }
+      if (next.stop) {
+        emit(Loaded(services, currentState.hardwareInfo));
+        return;
       }
     }
 
@@ -249,8 +310,8 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
     }
   }
 
-  /// Runs one image update. Returns the refreshed list, or null on failure.
-  Future<List<NasService>?> _runUpdate({
+  /// Runs one image update. [stop] ends the rest of an update-all batch.
+  Future<({List<NasService>? services, bool stop})> _runUpdate({
     required String serviceName,
     required List<NasService> services,
     required HardwareInfo hardwareInfo,
@@ -259,33 +320,64 @@ class NasStatusBloc extends Bloc<NasStatusEvent, NasStatusState> {
     required Emitter<NasStatusState> emit,
   }) async {
     emit(NasStatusState.updating(serviceName, services, hardwareInfo));
+    final current = services.firstWhere(
+      (service) => service.name.toLowerCase() == serviceName.toLowerCase(),
+      orElse: () => NasService(name: serviceName, port: '', description: ''),
+    );
+    final container =
+        current.containerName ??
+        serviceName
+            .toLowerCase()
+            .replaceAll(' ', '')
+            .replaceAll('-', '')
+            .replaceAll('_', '');
     try {
-      await nasRepository.updateService(nasUrl, registryToken, serviceName);
-      await Future.delayed(const Duration(seconds: 5));
-
-      final current = services.firstWhere(
-        (service) => service.name.toLowerCase() == serviceName.toLowerCase(),
-        orElse: () => NasService(name: serviceName, port: '', description: ''),
+      await nasRepository.updateService(
+        nasUrl,
+        registryToken,
+        serviceName,
+        containerName: container,
       );
+      await _pauseAfterUpdate();
       final refreshed = await nasRepository.refreshServiceUpdateInfo(
         nasUrl,
         registryToken,
         current,
       );
-      return services
-          .map((service) =>
-              service.name.toLowerCase() == serviceName.toLowerCase() ? refreshed : service)
-          .toList();
+      return (
+        services:
+            services
+                .map(
+                  (service) =>
+                      service.name.toLowerCase() == serviceName.toLowerCase()
+                          ? refreshed
+                          : service,
+                )
+                .toList(),
+        stop: false,
+      );
+    } on NasRequestException catch (error) {
+      if (error.cancelled) return (services: null, stop: true);
+      if (error.offline) {
+        _notify('Sem conexão com o NAS. Atualização interrompida.');
+        return (services: null, stop: true);
+      }
+      _notify('Falha ao atualizar $serviceName. Tente de novo em instantes.');
+      return (services: null, stop: false);
     } catch (e) {
       _notify('Falha ao atualizar $serviceName. Tente de novo em instantes.');
-      return null;
+      return (services: null, stop: false);
     }
   }
 
-Future<void> _fetchData(Emitter<NasStatusState> emit, {required bool forceUpdates}) async {
+  Future<void> _fetchData(
+    Emitter<NasStatusState> emit, {
+    required bool forceUpdates,
+  }) async {
     // Se já temos dados carregados, mantém a UI estável e atualiza em
     // segundo plano (evita tela de loading quando o backend está lento).
-    final hasData = state is Loaded || state is Updating || state is CheckingUpdate;
+    final hasData =
+        state is Loaded || state is Updating || state is CheckingUpdate;
     if (!hasData) {
       emit(const Loading());
     }
@@ -313,11 +405,11 @@ Future<void> _fetchData(Emitter<NasStatusState> emit, {required bool forceUpdate
       final servicesFuture = getServicesStatus
           .execute(nasUrl, registryToken: registryToken, force: forceUpdates)
           .whenComplete(() {
-        servicesSw.stop();
-        print(
-          'TIMING: [HOME] services_status done in ${servicesSw.elapsedMilliseconds}ms',
-        );
-      });
+            servicesSw.stop();
+            print(
+              'TIMING: [HOME] services_status done in ${servicesSw.elapsedMilliseconds}ms',
+            );
+          });
 
       final hardwareFuture = getHardwareInfo.execute(nasUrl).whenComplete(() {
         hardwareSw.stop();
@@ -347,7 +439,8 @@ Future<void> _fetchData(Emitter<NasStatusState> emit, {required bool forceUpdate
         'TIMING: [HOME] refresh FAILED after ${totalSw.elapsedMilliseconds}ms: $e',
       );
       final current = state;
-      const notice = 'Falha ao atualizar o painel. Puxe para baixo para tentar de novo.';
+      const notice =
+          'Falha ao atualizar o painel. Puxe para baixo para tentar de novo.';
       if (current is Loaded) {
         _notify(notice);
         return;
@@ -363,6 +456,8 @@ Future<void> _fetchData(Emitter<NasStatusState> emit, {required bool forceUpdate
         return;
       }
       emit(Error(e.toString()));
+    } finally {
+      if (!_refreshes.isClosed) _refreshes.add(null);
     }
   }
 }

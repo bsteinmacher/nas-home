@@ -55,8 +55,14 @@ void main() {
         localVersion: 'v2.0.0',
       ).copyWith(updateAvailable: false),
     );
+    when(() => repository.cancelInFlight()).thenAnswer((_) {});
     when(
-      () => repository.updateService(any(), any(), any()),
+      () => repository.updateService(
+        any(),
+        any(),
+        any(),
+        containerName: any(named: 'containerName'),
+      ),
     ).thenAnswer((_) async {});
   });
 
@@ -242,7 +248,12 @@ void main() {
         await tester.pumpAndSettle(const Duration(seconds: 6));
 
         verify(
-          () => repository.updateService(any(), any(), 'Jellyfin'),
+          () => repository.updateService(
+            any(),
+            any(),
+            'Jellyfin',
+            containerName: 'jellyfin',
+          ),
         ).called(1);
         final state = bloc.state as Loaded;
         expect(

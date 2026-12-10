@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nas_home/data/repositories/nas_repository_impl.dart';
 import 'package:nas_home/domain/entities/nas_service.dart';
+import 'package:nas_home/domain/nas_request_exception.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/mocks.dart';
@@ -27,16 +28,18 @@ void main() {
           force: any(named: 'force'),
           container: any(named: 'container'),
         ),
-      ).thenAnswer((_) async => {
-            'nginx-proxy-manager': {
-              'update_available': true,
-              'local_digest': 'sha256:local',
-              'remote_digest': 'sha256:remote',
-              'local_version': 'v1.0.0',
-              'remote_last_updated': '2026-01-01T00:00:00Z',
-              'image_tag': 'latest',
-            },
-          });
+      ).thenAnswer(
+        (_) async => {
+          'nginx-proxy-manager': {
+            'update_available': true,
+            'local_digest': 'sha256:local',
+            'remote_digest': 'sha256:remote',
+            'local_version': 'v1.0.0',
+            'remote_last_updated': '2026-01-01T00:00:00Z',
+            'image_tag': 'latest',
+          },
+        },
+      );
 
       final services = await repository.getServicesWithUpdates(
         'http://192.168.1.99',
@@ -113,15 +116,17 @@ void main() {
           force: any(named: 'force'),
           container: 'jellyfin',
         ),
-      ).thenAnswer((_) async => {
-            'jellyfin': {
-              'update_available': false,
-              'local_digest': 'sha256:new',
-              'remote_digest': 'sha256:new',
-              'local_version': 'v2.0.0',
-              'image_tag': 'latest',
-            },
-          });
+      ).thenAnswer(
+        (_) async => {
+          'jellyfin': {
+            'update_available': false,
+            'local_digest': 'sha256:new',
+            'remote_digest': 'sha256:new',
+            'local_version': 'v2.0.0',
+            'image_tag': 'latest',
+          },
+        },
+      );
 
       final updated = await repository.refreshServiceUpdateInfo(
         'http://192.168.1.99',
@@ -133,5 +138,56 @@ void main() {
       expect(updated.localVersion, 'v2.0.0');
       expect(updated.localDigest, 'sha256:new');
     });
+  });
+
+  test('update usa o container já conhecido e não consulta /updates', () async {
+    when(
+      () => registry.updateService(any(), any(), any()),
+    ).thenAnswer((_) async => {'ok': true});
+
+    await repository.updateService(
+      'http://192.168.1.99',
+      'token',
+      'Jellyfin',
+      containerName: 'jellyfin',
+    );
+
+    verify(
+      () => registry.updateService('http://192.168.1.99', 'token', 'jellyfin'),
+    ).called(1);
+    verifyNever(
+      () => registry.getUpdates(
+        any(),
+        any(),
+        force: any(named: 'force'),
+        container: any(named: 'container'),
+      ),
+    );
+  });
+
+  test('queda de conexão no update vira exceção curta', () {
+    when(() => registry.updateService(any(), any(), any())).thenThrow(
+      DioException(
+        requestOptions: RequestOptions(path: '/update/bazarr'),
+        type: DioExceptionType.unknown,
+        message: 'Software caused connection abort',
+      ),
+    );
+
+    expect(
+      repository.updateService(
+        'http://192.168.1.99',
+        'token',
+        'Bazarr',
+        containerName: 'bazarr',
+      ),
+      throwsA(
+        isA<NasRequestException>().having(
+          (error) => error.offline,
+          'offline',
+          true,
+        ),
+      ),
+    );
   });
 }
