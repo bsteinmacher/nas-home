@@ -153,7 +153,11 @@ void main() {
     );
 
     verify(
-      () => registry.updateService('http://192.168.1.99', 'token', 'jellyfin'),
+      () => registry.updateService(
+        'https://nas.mattewhisper3.dedyn.io/registry',
+        'token',
+        'jellyfin',
+      ),
     ).called(1);
     verifyNever(
       () => registry.getUpdates(

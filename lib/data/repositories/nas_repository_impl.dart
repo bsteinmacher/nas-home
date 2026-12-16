@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/network/nas_endpoint.dart';
 import '../../domain/entities/nas_service.dart';
 import '../../domain/entities/hardware_info.dart';
 import '../../domain/nas_request_exception.dart';
@@ -9,8 +13,9 @@ import '../datasources/registry_datasource.dart';
 class NasRepositoryImpl implements NasRepository {
   final Dio dio;
   final RegistryDataSource registryDataSource;
+  final SharedPreferences? preferences;
 
-  NasRepositoryImpl(this.dio, this.registryDataSource);
+  NasRepositoryImpl(this.dio, this.registryDataSource, {this.preferences});
 
   @override
   void cancelInFlight() => registryDataSource.cancelInFlight();
@@ -157,7 +162,7 @@ class NasRepositoryImpl implements NasRepository {
     bool force = false,
   }) async {
     final services = _getBaseServices();
-    final normalizedUrl = _normalizeUrl(baseUrl);
+    final normalizedUrl = _registryRoot(baseUrl);
     try {
       final updates = await registryDataSource.getUpdates(
         normalizedUrl,
@@ -183,7 +188,7 @@ class NasRepositoryImpl implements NasRepository {
     String token,
     NasService service,
   ) async {
-    final normalizedUrl = _normalizeUrl(baseUrl);
+    final normalizedUrl = _registryRoot(baseUrl);
     final targetContainer =
         service.containerName ??
         service.name
@@ -268,7 +273,7 @@ class NasRepositoryImpl implements NasRepository {
             .replaceAll(' ', '')
             .replaceAll('-', '')
             .replaceAll('_', '');
-    final normalizedUrl = _normalizeUrl(baseUrl);
+    final normalizedUrl = _registryRoot(baseUrl);
 
     debugPrint(
       'DEBUG: [REPO] Initializing update for: $serviceName (Target Container: $targetContainer)',
@@ -287,11 +292,15 @@ class NasRepositoryImpl implements NasRepository {
     String baseUrl,
     String port, {
     String? hostHeader,
+    String? publicName,
   }) async {
-    final normalizedUrl = _normalizeUrl(baseUrl);
+    final url =
+        publicName == null
+            ? NasEndpoint.lanHttp(baseUrl, port)
+            : '${NasEndpoint.https(baseUrl, publicName)}/';
     try {
       final response = await dio.get(
-        '$normalizedUrl:$port',
+        url,
         options: Options(
           validateStatus: (status) => true,
           sendTimeout: const Duration(seconds: 2),
@@ -307,8 +316,14 @@ class NasRepositoryImpl implements NasRepository {
 
   @override
   Future<HardwareInfo> getHardwareInfo(String baseUrl) async {
-    final normalizedUrl = _normalizeUrl(baseUrl);
-    final apiUrl = '$normalizedUrl:61208/api/4/all';
+    final apiUrl = '${NasEndpoint.https(baseUrl, 'glances')}/api/4/all';
+    final headers = <String, dynamic>{};
+    final user = preferences?.getString('glances_username') ?? '';
+    final password = preferences?.getString('glances_password') ?? '';
+    if (user.isNotEmpty) {
+      headers['Authorization'] =
+          'Basic ${base64Encode(utf8.encode('$user:$password'))}';
+    }
     final sw = Stopwatch()..start();
 
     try {
@@ -316,6 +331,7 @@ class NasRepositoryImpl implements NasRepository {
       final response = await dio.get(
         apiUrl,
         options: Options(
+          headers: headers,
           sendTimeout: const Duration(seconds: 5),
           receiveTimeout: const Duration(seconds: 5),
         ),
@@ -396,14 +412,5 @@ class NasRepositoryImpl implements NasRepository {
     }
   }
 
-  String _normalizeUrl(String url) {
-    String normalized = url.trim();
-    if (!normalized.startsWith('http')) {
-      normalized = 'http://$normalized';
-    }
-    if (normalized.endsWith('/')) {
-      normalized = normalized.substring(0, normalized.length - 1);
-    }
-    return normalized;
-  }
+  String _registryRoot(String url) => NasEndpoint.https(url, 'registry');
 }

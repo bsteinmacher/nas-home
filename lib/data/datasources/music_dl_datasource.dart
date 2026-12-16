@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/network/nas_endpoint.dart';
 import '../../domain/entities/music_dl.dart';
 
 abstract class MusicDlDataSource {
@@ -26,17 +27,8 @@ class MusicDlDataSourceImpl implements MusicDlDataSource {
 
   MusicDlDataSourceImpl({required this.dio, required this.sharedPreferences});
 
-  String get _baseUrl {
-    String url = sharedPreferences.getString('nas_url') ?? '';
-    if (!url.startsWith('http')) {
-      url = 'http://$url';
-    }
-    if (url.endsWith('/')) {
-      url = url.substring(0, url.length - 1);
-    }
-    final uri = Uri.parse(url);
-    return '${uri.scheme}://${uri.host}:8010';
-  }
+  String get _baseUrl =>
+      NasEndpoint.https(sharedPreferences.getString('nas_url') ?? '', 'music');
 
   String get _token => sharedPreferences.getString('registry_token') ?? '';
 

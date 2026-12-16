@@ -18,6 +18,7 @@ abstract class NasRepository {
     String baseUrl,
     String port, {
     String? hostHeader,
+    String? publicName,
   });
   Future<HardwareInfo> getHardwareInfo(String baseUrl);
   Future<void> updateService(

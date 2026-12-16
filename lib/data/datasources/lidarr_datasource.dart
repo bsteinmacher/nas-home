@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/network/nas_endpoint.dart';
 import '../../domain/entities/lidarr.dart';
 
 class _LidarrAddConfig {
@@ -35,17 +36,8 @@ class LidarrDataSourceImpl implements LidarrDataSource {
 
   _LidarrAddConfig? _addConfigCache;
 
-  String get _baseUrl {
-    String url = sharedPreferences.getString('nas_url') ?? '';
-    if (!url.startsWith('http')) {
-      url = 'http://$url';
-    }
-    if (url.endsWith('/')) {
-      url = url.substring(0, url.length - 1);
-    }
-    final uri = Uri.parse(url);
-    return '${uri.scheme}://${uri.host}';
-  }
+  String get _baseUrl =>
+      NasEndpoint.https(sharedPreferences.getString('nas_url') ?? '', 'lidarr');
 
   String get _apiKey => sharedPreferences.getString('lidarr_api_key') ?? '';
 
@@ -57,7 +49,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
     if (trimmedQuery.isEmpty) return [];
 
     final response = await dio.get(
-      '$_baseUrl:8686/api/v1/artist/lookup',
+      '$_baseUrl/api/v1/artist/lookup',
       queryParameters: {'term': trimmedQuery},
       options: _authOptions,
     );
@@ -91,7 +83,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
   @override
   Future<List<LidarrArtist>> getLibraryArtists() async {
     final response = await dio.get(
-      '$_baseUrl:8686/api/v1/artist',
+      '$_baseUrl/api/v1/artist',
       options: _authOptions,
     );
 
@@ -109,7 +101,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
 
   Future<Map<String, LidarrArtist>> _fetchLibraryByMbid() async {
     final response = await dio.get(
-      '$_baseUrl:8686/api/v1/artist',
+      '$_baseUrl/api/v1/artist',
       options: _authOptions,
     );
 
@@ -128,15 +120,15 @@ class LidarrDataSourceImpl implements LidarrDataSource {
     if (_addConfigCache != null) return _addConfigCache!;
 
     final rootFolders = await dio.get(
-      '$_baseUrl:8686/api/v1/rootfolder',
+      '$_baseUrl/api/v1/rootfolder',
       options: _authOptions,
     );
     final qualityProfiles = await dio.get(
-      '$_baseUrl:8686/api/v1/qualityprofile',
+      '$_baseUrl/api/v1/qualityprofile',
       options: _authOptions,
     );
     final metadataProfiles = await dio.get(
-      '$_baseUrl:8686/api/v1/metadataprofile',
+      '$_baseUrl/api/v1/metadataprofile',
       options: _authOptions,
     );
 
@@ -175,7 +167,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
     final config = await _getAddConfig();
 
     final lookupResponse = await dio.get(
-      '$_baseUrl:8686/api/v1/artist/lookup/foreigner/${artist.mbid}',
+      '$_baseUrl/api/v1/artist/lookup/foreigner/${artist.mbid}',
       options: _authOptions,
     );
 
@@ -191,7 +183,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
 
     try {
       final response = await dio.post(
-        '$_baseUrl:8686/api/v1/artist',
+        '$_baseUrl/api/v1/artist',
         data: payload,
         options: _authOptions,
       );
@@ -208,7 +200,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
     final queuedAlbumIds = await _getQueuedAlbumIds(artistId);
 
     final response = await dio.get(
-      '$_baseUrl:8686/api/v1/album',
+      '$_baseUrl/api/v1/album',
       queryParameters: {'artistId': artistId},
       options: _authOptions,
     );
@@ -230,7 +222,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
   Future<LidarrAlbum> getAlbum(String albumId) async {
     final queuedAlbumIds = await _getQueuedAlbumIds();
     final response = await dio.get(
-      '$_baseUrl:8686/api/v1/album/$albumId',
+      '$_baseUrl/api/v1/album/$albumId',
       options: _authOptions,
     );
     final album = _mapToLidarrAlbum(
@@ -247,7 +239,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
     bool isQueued = false,
   }) async {
     final response = await dio.get(
-      '$_baseUrl:8686/api/v1/track',
+      '$_baseUrl/api/v1/track',
       queryParameters: {'albumId': albumId},
       options: _authOptions,
     );
@@ -286,7 +278,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
   Future<LidarrCommand> getCommandStatus(String commandId) async {
     try {
       final response = await dio.get(
-        '$_baseUrl:8686/api/v1/command/$commandId',
+        '$_baseUrl/api/v1/command/$commandId',
         options: _authOptions,
       );
       return _mapToLidarrCommand(response.data as Map<String, dynamic>);
@@ -306,7 +298,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
 
     try {
       final response = await dio.post(
-        '$_baseUrl:8686/api/v1/command',
+        '$_baseUrl/api/v1/command',
         data: payload,
         options: _authOptions,
       );
@@ -325,7 +317,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
       if (artistId != null) queryParameters['artistIds'] = artistId;
 
       final response = await dio.get(
-        '$_baseUrl:8686/api/v1/queue',
+        '$_baseUrl/api/v1/queue',
         queryParameters: queryParameters,
         options: _authOptions,
       );
@@ -418,7 +410,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
   ) async {
     try {
       final response = await dio.get(
-        '$_baseUrl:8686/api/v1/album/lookup',
+        '$_baseUrl/api/v1/album/lookup',
         queryParameters: {'term': artistName},
         options: _authOptions,
       );
@@ -477,7 +469,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
   Future<String?> _latestAlbumCover(String artistId) async {
     try {
       final response = await dio.get(
-        '$_baseUrl:8686/api/v1/album',
+        '$_baseUrl/api/v1/album',
         queryParameters: {'artistId': artistId},
         options: _authOptions,
       );
@@ -582,7 +574,7 @@ class LidarrDataSourceImpl implements LidarrDataSource {
     final url = image['url'] as String?;
     if (url != null && url.isNotEmpty) {
       if (url.startsWith('http')) return url;
-      if (url.startsWith('/')) return '$_baseUrl:8686$url';
+      if (url.startsWith('/')) return '$_baseUrl$url';
     }
 
     return remoteUrl;

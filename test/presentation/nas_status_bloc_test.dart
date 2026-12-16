@@ -39,6 +39,7 @@ void main() {
         any(),
         any(),
         hostHeader: any(named: 'hostHeader'),
+        publicName: any(named: 'publicName'),
       ),
     ).thenAnswer((_) async => true);
     when(
