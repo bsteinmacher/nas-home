@@ -48,7 +48,7 @@ class RegistryDataSourceImpl implements RegistryDataSource {
   Future<Map<String, dynamic>> getConfig(String baseUrl, String token) async {
     try {
       final response = await dio.get(
-        '$baseUrl:8000/config',
+        '$baseUrl/config',
         cancelToken: _cancelToken,
         options: _lookupOptions(token),
       );
@@ -78,7 +78,7 @@ class RegistryDataSourceImpl implements RegistryDataSource {
         'TIMING: [REGISTRY] GET /updates force=$force container=${container ?? "-"}',
       );
       final response = await dio.get(
-        '$baseUrl:8000/updates',
+        '$baseUrl/updates',
         queryParameters: {
           if (container == null) 'force': force,
           if (container != null) 'container': container,
@@ -115,10 +115,10 @@ class RegistryDataSourceImpl implements RegistryDataSource {
   ) async {
     try {
       debugPrint(
-        'DEBUG: [HTTP] POST -> $baseUrl:8000/update/$serviceName (Timeout: 5min)',
+        'DEBUG: [HTTP] POST -> $baseUrl/update/$serviceName (Timeout: 5min)',
       );
       final response = await dio.post(
-        '$baseUrl:8000/update/$serviceName',
+        '$baseUrl/update/$serviceName',
         cancelToken: _cancelToken,
         options: Options(
           headers: {'X-Registry-Token': token},

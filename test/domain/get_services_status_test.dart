@@ -29,11 +29,12 @@ void main() {
         any(),
         any(),
         hostHeader: any(named: 'hostHeader'),
+        publicName: any(named: 'publicName'),
       ),
     ).thenAnswer((_) async => true);
-    when(() => repository.getHardwareInfo(any())).thenAnswer(
-      (_) async => testHardwareInfo,
-    );
+    when(
+      () => repository.getHardwareInfo(any()),
+    ).thenAnswer((_) async => testHardwareInfo);
   });
 
   group('GetServicesStatusUseCase', () {
@@ -71,7 +72,10 @@ void main() {
     test('servico nao deployado ou sem porta e pulado sem probe', () async {
       final useCase = GetServicesStatusUseCase(repository);
 
-      final result = await useCase.execute('192.168.1.99', registryToken: 'token');
+      final result = await useCase.execute(
+        '192.168.1.99',
+        registryToken: 'token',
+      );
 
       // Apenas Jellyfin e Nginx (com porta) sao probeados.
       verify(
@@ -79,12 +83,10 @@ void main() {
           any(),
           any(),
           hostHeader: any(named: 'hostHeader'),
+          publicName: any(named: 'publicName'),
         ),
       ).called(2);
-      expect(
-        result.firstWhere((s) => s.name == 'Nextcloud').isOnline,
-        isFalse,
-      );
+      expect(result.firstWhere((s) => s.name == 'Nextcloud').isOnline, isFalse);
     });
 
     test('probes rodam em paralelo (offline nao bloqueia os demais)', () async {
@@ -96,6 +98,7 @@ void main() {
           any(),
           any(),
           hostHeader: any(named: 'hostHeader'),
+          publicName: any(named: 'publicName'),
         ),
       ).thenAnswer((invocation) async {
         final port = invocation.positionalArguments[1] as String;

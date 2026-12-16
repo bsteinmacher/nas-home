@@ -18,6 +18,8 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final _nasUrlController = TextEditingController();
   final _registryTokenController = TextEditingController();
+  final _glancesUserController = TextEditingController();
+  final _glancesPasswordController = TextEditingController();
   final _seerrKeyController = TextEditingController();
   final _lidarrKeyController = TextEditingController();
   final _prefs = sl<SharedPreferences>();
@@ -28,12 +30,19 @@ class _SettingsPageState extends State<SettingsPage> {
     super.initState();
     _nasUrlController.text = _prefs.getString('nas_url') ?? '';
     _registryTokenController.text = _prefs.getString('registry_token') ?? '';
-    _seerrKeyController.text = _prefs.getString('seerr_api_key') ?? _prefs.getString('jellyseerr_api_key') ?? '';
+    _glancesUserController.text = _prefs.getString('glances_username') ?? '';
+    _glancesPasswordController.text =
+        _prefs.getString('glances_password') ?? '';
+    _seerrKeyController.text =
+        _prefs.getString('seerr_api_key') ??
+        _prefs.getString('jellyseerr_api_key') ??
+        '';
     _lidarrKeyController.text = _prefs.getString('lidarr_api_key') ?? '';
   }
 
   Future<void> _syncFromRegistry() async {
-    if (_nasUrlController.text.isEmpty || _registryTokenController.text.isEmpty) {
+    if (_nasUrlController.text.isEmpty ||
+        _registryTokenController.text.isEmpty) {
       TuiToast.show(
         context,
         'Informe o endereço do NAS e o token do registry.',
@@ -48,7 +57,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _nasUrlController.text,
         _registryTokenController.text,
       );
-      
+
       // Update local storage values in memory
       setState(() {
         _seerrKeyController.text = _prefs.getString('seerr_api_key') ?? '';
@@ -78,10 +87,12 @@ class _SettingsPageState extends State<SettingsPage> {
   void _saveSettings() async {
     await _prefs.setString('nas_url', _nasUrlController.text);
     await _prefs.setString('registry_token', _registryTokenController.text);
+    await _prefs.setString('glances_username', _glancesUserController.text);
+    await _prefs.setString('glances_password', _glancesPasswordController.text);
     // Even if manual fields are removed, we still save the controllers in case they were updated via SYNC
     await _prefs.setString('seerr_api_key', _seerrKeyController.text);
     await _prefs.setString('lidarr_api_key', _lidarrKeyController.text);
-    
+
     if (mounted) {
       TuiToast.show(
         context,
@@ -96,10 +107,7 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'SETTINGS_CONFIG',
-          style: AppTypography.terminalTitle,
-        ),
+        title: Text('SETTINGS_CONFIG', style: AppTypography.terminalTitle),
         leading: IconButton(
           icon: const Icon(Icons.chevron_left, size: 28),
           onPressed: () => Navigator.pop(context),
@@ -110,16 +118,34 @@ class _SettingsPageState extends State<SettingsPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('// CORE_SERVER_CONFIGURATION', style: AppTypography.sectionHeader),
+            Text(
+              '// CORE_SERVER_CONFIGURATION',
+              style: AppTypography.sectionHeader,
+            ),
             const SizedBox(height: AppSpacing.md),
             TuiInputField(
               controller: _nasUrlController,
               label: 'NAS_ADDRESS (IP/HOST)',
-              hintText: '192.168.100.85',
+              hintText: 'nas.mattewhisper3.dedyn.io',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TuiInputField(
+              controller: _glancesUserController,
+              label: 'GLANCES_PROXY_USER',
+              hintText: 'glances',
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TuiInputField(
+              controller: _glancesPasswordController,
+              label: 'GLANCES_PROXY_PASSWORD',
+              obscureText: true,
             ),
             const SizedBox(height: AppSpacing.lg),
-            
-            Text('// REGISTRY_DISCOVERY_CREDENTIALS', style: AppTypography.sectionHeader),
+
+            Text(
+              '// REGISTRY_DISCOVERY_CREDENTIALS',
+              style: AppTypography.sectionHeader,
+            ),
             const SizedBox(height: AppSpacing.md),
             TuiInputField(
               controller: _registryTokenController,
@@ -136,7 +162,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
-                  border: Border.all(color: AppColors.terminalGreen.withValues(alpha: 0.5)),
+                  border: Border.all(
+                    color: AppColors.terminalGreen.withValues(alpha: 0.5),
+                  ),
                   borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
                   color: AppColors.terminalGreen.withValues(alpha: 0.05),
                 ),
@@ -147,22 +175,33 @@ class _SettingsPageState extends State<SettingsPage> {
                       const SizedBox(
                         width: 14,
                         height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.terminalGreen),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AppColors.terminalGreen,
+                        ),
                       )
                     else
-                      const Icon(Icons.terminal, size: 16, color: AppColors.terminalGreen),
+                      const Icon(
+                        Icons.terminal,
+                        size: 16,
+                        color: AppColors.terminalGreen,
+                      ),
                     const SizedBox(width: AppSpacing.sm),
                     Text(
-                      _isSyncing ? 'INITIALIZING_SYNC...' : 'RUN_AUTO_DISCOVERY_SYNC',
-                      style: AppTypography.statusBadge.copyWith(color: AppColors.terminalGreen),
+                      _isSyncing
+                          ? 'INITIALIZING_SYNC...'
+                          : 'RUN_AUTO_DISCOVERY_SYNC',
+                      style: AppTypography.statusBadge.copyWith(
+                        color: AppColors.terminalGreen,
+                      ),
                     ),
                   ],
                 ),
               ),
             ),
-            
+
             const SizedBox(height: AppSpacing.xl),
-            
+
             // Footer Info
             Container(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -173,16 +212,23 @@ class _SettingsPageState extends State<SettingsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('SYSTEM_NOTICE', style: AppTypography.micro.copyWith(color: AppColors.textMuted)),
+                  Text(
+                    'SYSTEM_NOTICE',
+                    style: AppTypography.micro.copyWith(
+                      color: AppColors.textMuted,
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'As chaves manuais foram desativadas. Use o registry para sincronizar as integrações.',
-                    style: AppTypography.body.copyWith(color: AppColors.textSecondary),
+                    style: AppTypography.body.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),
             ),
-            
+
             const SizedBox(height: AppSpacing.xl),
 
             SizedBox(
@@ -194,7 +240,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   foregroundColor: Colors.black,
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppSpacing.borderRadius),
+                    borderRadius: BorderRadius.circular(
+                      AppSpacing.borderRadius,
+                    ),
                   ),
                 ),
                 child: Text(
@@ -216,6 +264,8 @@ class _SettingsPageState extends State<SettingsPage> {
   void dispose() {
     _nasUrlController.dispose();
     _registryTokenController.dispose();
+    _glancesUserController.dispose();
+    _glancesPasswordController.dispose();
     _seerrKeyController.dispose();
     _lidarrKeyController.dispose();
     super.dispose();

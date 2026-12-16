@@ -40,7 +40,9 @@ Future<void> init() async {
   sl.registerLazySingleton<RegistryDataSource>(
     () => RegistryDataSourceImpl(dio: sl()),
   );
-  sl.registerLazySingleton<NasRepository>(() => NasRepositoryImpl(sl(), sl()));
+  sl.registerLazySingleton<NasRepository>(
+    () => NasRepositoryImpl(sl(), sl(), preferences: sl()),
+  );
   sl.registerLazySingleton<RegistryRepository>(
     () => RegistryRepositoryImpl(dataSource: sl(), sharedPreferences: sl()),
   );

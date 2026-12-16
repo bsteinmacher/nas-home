@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/network/nas_endpoint.dart';
 import '../entities/nas_service.dart';
 import '../repositories/nas_repository.dart';
 
@@ -8,13 +9,21 @@ class GetServicesStatusUseCase {
 
   GetServicesStatusUseCase(this.repository);
 
-  Future<List<NasService>> execute(String nasUrl, {String? registryToken, bool force = false}) async {
+  Future<List<NasService>> execute(
+    String nasUrl, {
+    String? registryToken,
+    bool force = false,
+  }) async {
     final totalSw = Stopwatch()..start();
 
     final catalogSw = Stopwatch()..start();
     List<NasService> services;
     if (registryToken != null && registryToken.isNotEmpty) {
-      services = await repository.getServicesWithUpdates(nasUrl, registryToken, force: force);
+      services = await repository.getServicesWithUpdates(
+        nasUrl,
+        registryToken,
+        force: force,
+      );
     } else {
       services = await repository.getServices();
     }
@@ -27,24 +36,27 @@ class GetServicesStatusUseCase {
     final healthSw = Stopwatch()..start();
     // Health checks em paralelo: em série, cada serviço offline adicionaria
     // o timeout completo (2s) ao carregamento inicial.
-    final probed = services.map((service) {
-      if (!service.isDeployed || service.port.isEmpty) {
-        debugPrint('TIMING: [HEALTH] ${service.name} SKIPPED (not deployed)');
-        return Future.value(service.copyWith(isOnline: false));
-      }
-      final hostHeader = _healthHostFor(service.name);
-      final probeSw = Stopwatch()..start();
-      return repository
-          .checkServiceStatus(nasUrl, service.port, hostHeader: hostHeader)
-          .then((isOnline) {
-        probeSw.stop();
-        debugPrint(
-          'TIMING: [HEALTH] ${service.name} :${service.port} '
-          '${isOnline ? "ONLINE" : "OFFLINE"} in ${probeSw.elapsedMilliseconds}ms',
-        );
-        return service.copyWith(isOnline: isOnline);
-      });
-    }).toList();
+    final probed =
+        services.map((service) {
+          if (!service.isDeployed || service.port.isEmpty) {
+            debugPrint(
+              'TIMING: [HEALTH] ${service.name} SKIPPED (not deployed)',
+            );
+            return Future.value(service.copyWith(isOnline: false));
+          }
+          final publicName = NasEndpoint.publicNames[service.name];
+          final probeSw = Stopwatch()..start();
+          return repository
+              .checkServiceStatus(nasUrl, service.port, publicName: publicName)
+              .then((isOnline) {
+                probeSw.stop();
+                debugPrint(
+                  'TIMING: [HEALTH] ${service.name} :${service.port} '
+                  '${isOnline ? "ONLINE" : "OFFLINE"} in ${probeSw.elapsedMilliseconds}ms',
+                );
+                return service.copyWith(isOnline: isOnline);
+              });
+        }).toList();
 
     final updatedServices = await Future.wait(probed);
     healthSw.stop();
@@ -57,14 +69,5 @@ class GetServicesStatusUseCase {
     );
 
     return updatedServices;
-  }
-
-  String? _healthHostFor(String serviceName) {
-    switch (serviceName) {
-      case 'Vaultwarden':
-        return 'vaultwarden.home';
-      default:
-        return null;
-    }
   }
 }
