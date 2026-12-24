@@ -49,23 +49,22 @@ Fluxo típico:
 
 | Item | Valor |
 |------|--------|
-| Alias SSH (máquina de desenvolvimento) | `meu-nas` (também aparece como `meunas` em configs antigas) |
-| Host / IP LAN | `192.168.1.99` (`enp2s0`) |
-| Usuário | `didizera` |
-| Hostname | `meu-nas` |
+| Alias SSH | configurado só na máquina de desenvolvimento |
+| Host / IP LAN | não publicar |
+| Usuário | não publicar |
+| Hostname | servidor doméstico |
 | OS | Arch Linux |
-| Comando | `ssh meu-nas` |
+| Comando | SSH local, fora deste repositório |
 
-> **Nota:** configs antigas citavam `192.168.100.85` — o IP atual validado é `192.168.1.99`. Os `extra_records` do Headscale já foram atualizados para esse IP.
+> Endereço, usuário e IP ficam fora do repositório.
 
 ### Rede Docker e domínio
 
 - Rede externa compartilhada: `proxynet`
 - Comunicação **serviço → serviço** (ex.: Seerr → Sonarr): usar **nome do container**, nunca o domínio `.home`
 - Domínios locais via Nginx Proxy Manager + AdGuard (ex.: `jellyfin.home`, `seerr.home`)
-- VPN pública Headscale: `https://mattewhisper3.dedyn.io` (**operacional** após correção em 29/08/2026)
-- Vaultwarden público: `https://vault.mattewhisper3.dedyn.io`
-- DNS / certificados Let's Encrypt: **deSEC** (`dns-desec` no Certbot do NPM). Token API em `/etc/letsencrypt/credentials/desec.ini` e `credentials-9` (token `certbot` no painel deSEC, sem expiração)
+- VPN e cofre de senhas: endereços públicos ficam fora deste repositório
+- DNS / certificados: credencial fica só no servidor, não neste repositório
 
 ### Preferências de mídia (contexto operacional)
 
@@ -78,7 +77,7 @@ Fluxo típico:
 
 ## 3. Disposição dos arquivos no NAS
 
-Raiz da infraestrutura: `~/meu-nas` (`/home/didizera/meu-nas`).
+Raiz da infraestrutura: `~/meu-nas`.
 
 ```
 ~/meu-nas/
@@ -202,7 +201,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:61208/api/4/all
 3. ~~Redeploy Nas Registry com `/config`~~ **feito**
 4. ~~**Arquivar ou unificar** `~/meu-nas/tools/registry` vs `~/nas-registry`~~ **feito** (29/08)
 5. Pin de versão da imagem Headscale (evitar novo breaking change do `latest`)
-6. Testar acesso remoto real via `mattewhisper3.dedyn.io` / cliente Tailscale-Headscale no celular
+6. Testar acesso remoto real pela VPN, sem publicar o domínio aqui
 
 ### App (Fase 1+)
 
@@ -241,7 +240,7 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:61208/api/4/all
 ### C2 — VPN Headscale — **resolvido**
 
 - **Causa:** `randomize_client_port` removida na imagem `latest`.
-- **Feito:** chave removida do `config.yaml`; IPs MagicDNS atualizados para `192.168.1.99`; container recriado.
+- **Feito:** chave removida do `config.yaml`; IPs MagicDNS atualizados; container recriado.
 - **Validado:** Up, `RestartCount=0`, HTTP `:8088` → 200, versão `v0.29.3`.
 - **Restante:** pin de tag da imagem; teste de VPN no celular.
 
@@ -324,14 +323,14 @@ curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:61208/api/4/all
 ssh meu-nas 'docker ps --format "table {{.Names}}\t{{.Status}}" | grep -E "headscale|nas-registry|syncthing"'
 # Glances NÃO deve aparecer como container ativo
 systemctl is-active glances-api.service   # expected: active
-curl -s http://192.168.1.99:8000/health
-curl -s -o /dev/null -w "%{http_code}\n" http://192.168.1.99:61208/api/4/all
-curl -s -o /dev/null -w "%{http_code}\n" http://192.168.1.99:8088/
+curl -s http://SERVIDOR:8000/health
+curl -s -o /dev/null -w "%{http_code}\n" http://SERVIDOR:61208/api/4/all
+curl -s -o /dev/null -w "%{http_code}\n" http://SERVIDOR:8088/
 ```
 
 No app:
 
-1. Settings → URL `192.168.1.99` + token do `~/nas-registry/.env` → Sync
+1. Settings → URL do servidor + token do registry → Sync
 2. Home carrega hardware + serviços
 3. Seerr trending abre sem erro de auth
 4. Syncthing aparece na lista (após Fase 1)
@@ -365,14 +364,14 @@ No app:
 
 Domínios `.home` (NPM): `adguard`, `jellyfin`, `seerr`, `lidarr`, `navidrome`, `prowlarr`, `radarr`, `sonarr`, `bazarr`, `tdarr`, `immich`, `torrent`, `vaultwarden`, `git`, `syncthing`, etc.
 
-Públicos (deSEC + NPM): `mattewhisper3.dedyn.io` (Headscale), `vault.mattewhisper3.dedyn.io` (Vaultwarden).
+Os endereços públicos da VPN e do cofre não ficam neste repositório.
 
 ---
 
 ## 11. Changelog desta sessão (29/08/2026)
 
 1. Token deSEC `certbot` criado (sem expiração); credenciais NPM atualizadas; tokens antigos `NPM-Wildcard` / `dyndns` descartáveis.
-2. Headscale: removido `randomize_client_port`; IPs MagicDNS → `192.168.1.99`; serviço estável.
+2. Headscale: removido `randomize_client_port`; IPs MagicDNS atualizados; serviço estável.
 3. Glances Docker parado e compose desabilitado; mantido `glances-api.service`.
 4. Nas Registry: `src/main.py` alinhado com `/config`; imagem rebuildada; endpoints validados.
 5. `tools/registry` legado movido para `~/meu-nas/archive/registry-legacy/`.
