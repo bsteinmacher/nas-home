@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nas_home/data/repositories/nas_repository_impl.dart';
@@ -193,5 +195,25 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('health check trata 302 como online mesmo com redirect interno', () async {
+    final server = await HttpServer.bind('localhost', 0);
+    addTearDown(server.close);
+    server.listen((request) {
+      request.response.statusCode = HttpStatus.movedTemporarily;
+      request.response.headers.set(
+        HttpHeaders.locationHeader,
+        'http://lidarr/login?returnUrl=%2F',
+      );
+      request.response.close();
+    });
+
+    final online = await repository.checkServiceStatus(
+      'http://localhost',
+      '${server.port}',
+    );
+
+    expect(online, isTrue);
   });
 }

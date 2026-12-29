@@ -303,6 +303,7 @@ class NasRepositoryImpl implements NasRepository {
         url,
         options: Options(
           validateStatus: (status) => true,
+          followRedirects: false,
           sendTimeout: const Duration(seconds: 2),
           receiveTimeout: const Duration(seconds: 2),
           headers: hostHeader != null ? {'Host': hostHeader} : null,
