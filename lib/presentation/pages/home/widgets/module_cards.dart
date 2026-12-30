@@ -4,6 +4,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../domain/entities/nas_service.dart';
 import '../../../service_catalog.dart';
+import '../../../service_status.dart';
 import '../../../widgets/tui_status_dot.dart';
 
 class ModuleCards extends StatelessWidget {
@@ -34,9 +35,9 @@ class _ModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final online = service.isOnline;
-    final statusColor = online ? AppColors.terminalGreen : AppColors.offline;
-    final statusLabel = online ? 'ONLINE' : 'OFFLINE';
+    final status = serviceStatusStyle(service);
+    final statusColor = status.color;
+    final statusLabel = status.label;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm + AppSpacing.xs),

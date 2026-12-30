@@ -26,5 +26,10 @@ void main() {
       NasEndpoint.lanHttp('https://mattewhisper3.dedyn.io', '81'),
       'http://mattewhisper3.dedyn.io:81',
     );
+    expect(NasEndpoint.publicNames['Syncthing'], 'music');
+    expect(
+      NasEndpoint.lookupHost('https://nas.mattewhisper3.dedyn.io'),
+      'nas.mattewhisper3.dedyn.io',
+    );
   });
 }

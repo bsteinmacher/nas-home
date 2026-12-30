@@ -50,6 +50,9 @@ void main() {
       () => repository.getHardwareInfo(any()),
     ).thenAnswer((_) async => testHardwareInfo);
     when(
+      () => repository.getServicesReachability(any(), any()),
+    ).thenAnswer((_) async => null);
+    when(
       () => repository.refreshServiceUpdateInfo(any(), any(), any()),
     ).thenAnswer(
       (_) async => serviceWithUpdate(
@@ -317,6 +320,23 @@ void main() {
       expect(find.text('JELLYFIN'), findsNothing);
       expect(find.text('NGINX_PROXY_MANAGER'), findsOneWidget);
       expect(find.textContaining('NEXTCLOUD'), findsNothing);
+    });
+
+    testWidgets('omite servico somente LAN da lista de offline', (tester) async {
+      final services = [
+        testServices[1].copyWith(
+          isOnline: false,
+          isDeployed: true,
+          lanOnly: true,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(home: Scaffold(body: AttentionPanel(services: services))),
+      );
+
+      expect(find.text('[OFFLINE]'), findsNothing);
+      expect(find.text('NGINX_PROXY_MANAGER'), findsNothing);
     });
 
     testWidgets('sem pendencias nao ocupa a tela', (tester) async {

@@ -20,6 +20,10 @@ abstract class NasRepository {
     String? hostHeader,
     String? publicName,
   });
+  Future<Map<String, bool>?> getServicesReachability(
+    String baseUrl,
+    String token,
+  );
   Future<HardwareInfo> getHardwareInfo(String baseUrl);
   Future<void> updateService(
     String baseUrl,

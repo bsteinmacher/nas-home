@@ -46,6 +46,9 @@ void main() {
       () => repository.getHardwareInfo(any()),
     ).thenAnswer((_) async => testHardwareInfo);
     when(
+      () => repository.getServicesReachability(any(), any()),
+    ).thenAnswer((_) async => null);
+    when(
       () => repository.refreshServiceUpdateInfo(any(), any(), any()),
     ).thenAnswer(
       (_) async => serviceWithUpdate(
