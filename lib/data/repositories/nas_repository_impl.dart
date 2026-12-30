@@ -123,8 +123,8 @@ class NasRepositoryImpl implements NasRepository {
       ),
       const NasService(
         name: 'Syncthing',
-        port: '8384',
-        description: 'P2P File Sync',
+        port: '8010',
+        description: 'Music Downloader',
       ),
       const NasService(
         name: 'Autobrr',
@@ -288,6 +288,25 @@ class NasRepositoryImpl implements NasRepository {
   }
 
   @override
+  Future<Map<String, bool>?> getServicesReachability(
+    String baseUrl,
+    String token,
+  ) async {
+    try {
+      final payload = await registryDataSource.getStatus(
+        _registryRoot(baseUrl),
+        token,
+      );
+      final raw = payload['services'];
+      if (raw is! Map) return null;
+      return raw.map((key, value) => MapEntry(key.toString(), value == true));
+    } catch (e) {
+      debugPrint('TIMING: [REGISTRY] /status unavailable: $e');
+      return null;
+    }
+  }
+
+  @override
   Future<bool> checkServiceStatus(
     String baseUrl,
     String port, {
@@ -304,8 +323,10 @@ class NasRepositoryImpl implements NasRepository {
         options: Options(
           validateStatus: (status) => true,
           followRedirects: false,
-          sendTimeout: const Duration(seconds: 2),
-          receiveTimeout: const Duration(seconds: 2),
+          maxRedirects: 0,
+          connectTimeout: const Duration(seconds: 3),
+          sendTimeout: const Duration(seconds: 4),
+          receiveTimeout: const Duration(seconds: 4),
           headers: hostHeader != null ? {'Host': hostHeader} : null,
         ),
       );
@@ -333,6 +354,7 @@ class NasRepositoryImpl implements NasRepository {
         apiUrl,
         options: Options(
           headers: headers,
+          connectTimeout: const Duration(seconds: 3),
           sendTimeout: const Duration(seconds: 5),
           receiveTimeout: const Duration(seconds: 5),
         ),

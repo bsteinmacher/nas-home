@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nas_home/core/network/nas_reachability.dart';
 import 'package:nas_home/domain/usecases/get_hardware_info.dart';
 import 'package:nas_home/domain/usecases/get_services_status.dart';
 import 'package:mocktail/mocktail.dart';
@@ -35,6 +36,9 @@ void main() {
     when(
       () => repository.getHardwareInfo(any()),
     ).thenAnswer((_) async => testHardwareInfo);
+    when(
+      () => repository.getServicesReachability(any(), any()),
+    ).thenAnswer((_) async => null);
   });
 
   group('GetServicesStatusUseCase', () {
@@ -124,6 +128,64 @@ void main() {
         isFalse,
       );
     });
+
+    test('usa o /status do registry quando ele responde', () async {
+      when(() => repository.getServicesReachability(any(), any())).thenAnswer(
+        (_) async => {'Jellyfin': true, 'Nginx Proxy Manager': false},
+      );
+
+      final useCase = GetServicesStatusUseCase(repository);
+      final result = await useCase.execute(
+        '192.168.1.99',
+        registryToken: 'token',
+      );
+
+      verifyNever(
+        () => repository.checkServiceStatus(
+          any(),
+          any(),
+          hostHeader: any(named: 'hostHeader'),
+          publicName: any(named: 'publicName'),
+        ),
+      );
+      expect(result.firstWhere((s) => s.name == 'Jellyfin').isOnline, isTrue);
+      expect(
+        result.firstWhere((s) => s.name == 'Nginx Proxy Manager').isOnline,
+        isFalse,
+      );
+    });
+
+    test('na WAN nao sonda porta LAN e marca o servico como lanOnly', () async {
+      final useCase = GetServicesStatusUseCase(
+        repository,
+        const _WanReachability(),
+      );
+
+      final result = await useCase.execute(
+        'nas.mattewhisper3.dedyn.io',
+        registryToken: 'token',
+      );
+
+      verify(
+        () => repository.checkServiceStatus(
+          any(),
+          '8096',
+          hostHeader: any(named: 'hostHeader'),
+          publicName: 'jellyfin',
+        ),
+      ).called(1);
+      verifyNever(
+        () => repository.checkServiceStatus(
+          any(),
+          '81',
+          hostHeader: any(named: 'hostHeader'),
+          publicName: any(named: 'publicName'),
+        ),
+      );
+      final nginx = result.firstWhere((s) => s.name == 'Nginx Proxy Manager');
+      expect(nginx.lanOnly, isTrue);
+      expect(nginx.isOnline, isFalse);
+    });
   });
 
   group('GetHardwareInfoUseCase', () {
@@ -136,4 +198,11 @@ void main() {
       expect(info, testHardwareInfo);
     });
   });
+}
+
+class _WanReachability extends NasReachability {
+  const _WanReachability();
+
+  @override
+  Future<bool> isOnLan(String nasUrl) async => false;
 }

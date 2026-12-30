@@ -15,6 +15,8 @@ class NasEndpoint {
     'Immich': 'immich',
     'Vaultwarden': 'vault',
     'Nas Registry': 'registry',
+    // Na UI este módulo aparece como MUSIC_DL e fala com o music-dl.
+    'Syncthing': 'music',
   };
 
   static final _ipv4 = RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}$');
@@ -43,5 +45,15 @@ class NasEndpoint {
     final domain = domainFrom(raw);
     final host = domain == publicHost ? defaultDomain : domain;
     return 'http://$host:$port';
+  }
+
+  /// Host usado para descobrir se o DNS aponta para a LAN ou para a internet.
+  static String lookupHost(String raw) {
+    var value = raw.trim();
+    if (value.isEmpty) return defaultDomain;
+    if (!value.contains('://')) value = 'http://$value';
+    final host = Uri.tryParse(value)?.host ?? '';
+    if (host.isEmpty) return defaultDomain;
+    return host;
   }
 }

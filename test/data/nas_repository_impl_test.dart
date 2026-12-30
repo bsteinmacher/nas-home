@@ -197,6 +197,38 @@ void main() {
     );
   });
 
+  test('status do registry vira mapa de disponibilidade', () async {
+    when(() => registry.getStatus(any(), any())).thenAnswer(
+      (_) async => {
+        'services': {'Jellyfin': true, 'Sonarr': false},
+      },
+    );
+
+    final status = await repository.getServicesReachability(
+      'http://192.168.1.99',
+      'token',
+    );
+
+    expect(status, {'Jellyfin': true, 'Sonarr': false});
+    verify(
+      () => registry.getStatus(
+        'https://nas.mattewhisper3.dedyn.io/registry',
+        'token',
+      ),
+    ).called(1);
+  });
+
+  test('falha do /status devolve null para o fallback de probes', () async {
+    when(() => registry.getStatus(any(), any())).thenThrow(Exception('missing'));
+
+    final status = await repository.getServicesReachability(
+      'http://192.168.1.99',
+      'token',
+    );
+
+    expect(status, isNull);
+  });
+
   test('health check trata 302 como online mesmo com redirect interno', () async {
     final server = await HttpServer.bind('localhost', 0);
     addTearDown(server.close);

@@ -10,6 +10,7 @@ abstract class RegistryDataSource {
     bool force = false,
     String? container,
   });
+  Future<Map<String, dynamic>> getStatus(String baseUrl, String token);
   Future<Map<String, dynamic>> updateService(
     String baseUrl,
     String token,
@@ -104,6 +105,35 @@ class RegistryDataSourceImpl implements RegistryDataSource {
       );
       if (e is DioException) rethrow;
       throw Exception('Error fetching updates: $e');
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> getStatus(String baseUrl, String token) async {
+    final sw = Stopwatch()..start();
+    try {
+      debugPrint('TIMING: [REGISTRY] GET /status');
+      final response = await dio.get(
+        '$baseUrl/status',
+        cancelToken: _cancelToken,
+        options: _lookupOptions(token),
+      );
+      sw.stop();
+      debugPrint(
+        'TIMING: [REGISTRY] /status status=${response.statusCode} '
+        'in ${sw.elapsedMilliseconds}ms',
+      );
+      if (response.statusCode == 200) {
+        return response.data as Map<String, dynamic>;
+      }
+      throw Exception('Failed to load status: ${response.statusCode}');
+    } catch (e) {
+      sw.stop();
+      debugPrint(
+        'TIMING: [REGISTRY] /status FAILED after ${sw.elapsedMilliseconds}ms: $e',
+      );
+      if (e is DioException) rethrow;
+      throw Exception('Error fetching registry status: $e');
     }
   }
 

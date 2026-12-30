@@ -6,6 +6,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/nas_service.dart';
 import '../../blocs/nas_status_bloc.dart';
 import '../../service_catalog.dart';
+import '../../service_status.dart';
 import '../../widgets/tui_app_bar.dart';
 import '../../widgets/tui_dialog.dart';
 import '../../widgets/tui_status_dot.dart';
@@ -141,7 +142,8 @@ void _confirmUpdateAll(BuildContext context, int count) {
 
 int _compare(NasService a, NasService b) {
   int rank(NasService service) {
-    if (service.isDeployed && !service.isOnline) return 0;
+    if (service.isDeployed && !service.isOnline && !service.lanOnly) return 0;
+    if (service.lanOnly) return 2;
     if (service.updateAvailable) return 1;
     if (!service.isDeployed) return 2;
     return 3;
@@ -161,11 +163,7 @@ class _ServiceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final meta = serviceMetaFor(service.name);
     final iconColor = service.isDeployed ? meta.color : AppColors.textMuted;
-    final statusColor = !service.isDeployed
-        ? AppColors.textMuted
-        : service.isOnline
-            ? AppColors.terminalGreen
-            : AppColors.offline;
+    final statusColor = serviceStatusStyle(service).color;
 
     return Material(
       color: AppColors.surface,

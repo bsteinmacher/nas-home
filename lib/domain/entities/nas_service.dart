@@ -11,6 +11,7 @@ abstract class NasService with _$NasService {
     required String description,
     @Default(true) bool isDeployed,
     @Default(false) bool isOnline,
+    @Default(false) bool lanOnly,
     @Default(false) bool updateAvailable,
     String? containerName,
     String? localDigest,

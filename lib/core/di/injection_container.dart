@@ -1,6 +1,7 @@
 import 'package:get_it/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dio/dio.dart';
+import '../network/nas_reachability.dart';
 import '../../data/datasources/seerr_datasource.dart';
 import '../../data/datasources/lidarr_datasource.dart';
 import '../../data/datasources/music_dl_datasource.dart';
@@ -32,7 +33,16 @@ Future<void> init() async {
   //! External
   final sharedPreferences = await SharedPreferences.getInstance();
   sl.registerLazySingleton(() => sharedPreferences);
-  sl.registerLazySingleton(() => Dio());
+  sl.registerLazySingleton(
+    () => Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 3),
+        sendTimeout: const Duration(seconds: 8),
+        receiveTimeout: const Duration(seconds: 8),
+      ),
+    ),
+  );
+  sl.registerLazySingleton(() => const NasReachability());
 
   //! Core
 
@@ -66,7 +76,7 @@ Future<void> init() async {
   );
 
   //! Domain
-  sl.registerLazySingleton(() => GetServicesStatusUseCase(sl()));
+  sl.registerLazySingleton(() => GetServicesStatusUseCase(sl(), sl()));
   sl.registerLazySingleton(() => GetHardwareInfoUseCase(sl()));
   sl.registerLazySingleton(() => SearchSeerrUseCase(sl()));
   sl.registerLazySingleton(() => GetTrendingSeerrUseCase(sl()));

@@ -6,6 +6,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../domain/entities/nas_service.dart';
 import '../../blocs/nas_status_bloc.dart';
 import '../../service_catalog.dart';
+import '../../service_status.dart';
 import '../../widgets/braille_spinner.dart';
 import '../../widgets/service_actions.dart';
 import '../../widgets/update_action_button.dart';
@@ -57,16 +58,9 @@ class ServiceInfoSheet extends StatelessWidget {
           orElse: () => false,
         );
 
-        final status = !service.isDeployed
-            ? 'NOT_DEPLOYED'
-            : service.isOnline
-                ? 'ONLINE'
-                : 'OFFLINE';
-        final statusColor = !service.isDeployed
-            ? AppColors.textMuted
-            : service.isOnline
-                ? AppColors.terminalGreen
-                : AppColors.offline;
+        final statusStyle = serviceStatusStyle(service);
+        final status = statusStyle.label;
+        final statusColor = statusStyle.color;
 
         return Padding(
           padding: EdgeInsets.fromLTRB(

@@ -79,7 +79,7 @@ class AttentionPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final offline = services.where((service) {
-      return service.isDeployed && !service.isOnline;
+      return service.isDeployed && !service.isOnline && !service.lanOnly;
     }).toList()
       ..sort((a, b) => a.name.compareTo(b.name));
 
